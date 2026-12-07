@@ -6,9 +6,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# The upstream slim image lags Debian security fixes (e.g. OpenSSL 3.5.10); take them at build time.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# pip and the bundled ensurepip wheels are build tools only; removing them drops their vendored
+# urllib3/msgpack/setuptools (CVE findings the app never runs).
+RUN pip install -r requirements.txt \
+ && python -m pip uninstall -y pip \
+ && rm -rf "$(python -c 'import ensurepip, os; print(os.path.dirname(ensurepip.__file__))')"
 
 COPY alembic.ini ./
 COPY migrations ./migrations

@@ -6,6 +6,10 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+  # Weekly rebuild so Debian/Python security fixes reach the image even without code changes
+  # (the Dockerfile runs apt-get upgrade); the server pulls :latest nightly.
+  schedule:
+    - cron: "37 4 * * 1"
 
 permissions:
   contents: read

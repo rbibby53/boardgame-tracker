@@ -123,7 +123,11 @@ def upsert_from_claims(db: Session, claims: dict) -> Player:
 
 
 def _safe_next(nxt: str | None) -> str:
-    if nxt and nxt.startswith("/") and not nxt.startswith("//"):
+    """Local paths only. Refuses backslashes and control characters too: browsers treat a backslash like "/"
+    and drop tabs/newlines, so such a path could turn into "//other-site" if a Location header were ever sent
+    unencoded. Starlette encodes it today; this doesn't rely on that."""
+    if (nxt and nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt
+            and not any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in nxt)):
         return nxt
     return "/"
 
