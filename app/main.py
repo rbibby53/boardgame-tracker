@@ -1,7 +1,9 @@
 import asyncio
 import contextlib
 import logging
+import re
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -16,6 +18,15 @@ from .routes import admin, games, live, media, nights, pages, picker, players, p
 from .templating import render
 
 log = logging.getLogger("boardgames")
+
+# Link-preview fetchers (iMessage sends facebookexternalhit + Twitterbot): they get the splash without a meta refresh.
+PREVIEW_BOTS = re.compile(r"facebookexternalhit|facebot|twitterbot|slackbot|discordbot|telegrambot|whatsapp|linkedinbot|"
+                          r"redditbot|embedly|pinterest|skypeuripreview|iframely|mastodon|bluesky|signal|google-pagerenderer|"
+                          r"applebot|bot\b|preview", re.I)
+# Pages the service worker caches for offline use keep the plain redirect (see _login_required).
+NO_SPLASH = {"/plays/new"}
+# Files (photos, covers) are never answered with the splash, only with the plain redirect.
+NO_SPLASH_PREFIXES = ("/photos/", "/covers/", "/static/")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
@@ -95,7 +106,20 @@ def create_app() -> FastAPI:
         if request.url.path.startswith(("/api/", "/export/")) or request.method != "GET":
             return JSONResponse({"error": "login required"}, status_code=401)
         nxt = request.url.path + (f"?{request.url.query}" if request.url.query else "")
-        return RedirectResponse(f"/login?next={nxt}", status_code=303)
+        # Link previews (iMessage, WhatsApp, Slack...) never get past a redirect to the identity provider, so signed-out
+        # visitors get a small public page carrying the OG card instead; people are forwarded by a meta refresh (none
+        # for preview bots). /plays/new keeps the plain redirect: the service worker caches that page for offline use
+        # and an older worker would otherwise store the splash. The splash shows no app data.
+        ua = request.headers.get("user-agent", "")
+        bot = bool(PREVIEW_BOTS.search(ua))
+        wants_page = bot or "text/html" in request.headers.get("accept", "")
+        if not wants_page or request.url.path in NO_SPLASH or request.url.path.startswith(NO_SPLASH_PREFIXES):
+            return RedirectResponse(f"/login?next={quote(nxt, safe='/')}", status_code=303)
+        resp = render(request, "splash.html", {"login_url": f"/login?next={quote(nxt, safe='/')}",
+                                               "bot": bot})
+        resp.headers["X-Login-Splash"] = "1"   # sw.js never caches a response carrying this
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     @app.exception_handler(HTTPException)
     async def _http_error(request: Request, exc: HTTPException):
@@ -112,6 +136,8 @@ def create_app() -> FastAPI:
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
         resp.headers.setdefault("X-Frame-Options", "DENY")
+        # Not for search engines. (Lets the reverse proxy drop its own noindex switch, which also blocks link previews.)
+        resp.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
         return resp
 
     return app

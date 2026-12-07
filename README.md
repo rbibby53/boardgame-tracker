@@ -197,6 +197,7 @@ Run the app on **its own hostname** (e.g. `games.example.com`). Hosting under a 
 - **Timeouts:** allow about 90 s read timeouts. A first-time BGG collection fetch can take about 45 s.
 - **Trusted proxies:** by default the image only trusts `X-Forwarded-*` from private addresses (`127.0.0.1, 10/8, 172.16/12, 192.168/16, fc00::/7`). To narrow that, set `FORWARDED_ALLOW_IPS`, e.g. `172.18.0.0/16`.
 - **Opening the app by IP or another name is safe.** Sign-in hops to `BASE_URL` first, so Authentik's callback always matches.
+- **Link previews.** Shared links show a preview card (`app/static/og.png`, made from `design/og-card.html`) in iMessage, WhatsApp, Slack, Discord and so on. Signed-out visitors get a small public page with that card and are forwarded straight to sign-in; it shows nothing from the app. Don't let the proxy block preview bots: Nginx Proxy Manager's per-host *noindex* switch also drops `facebookexternalhit`/`Twitterbot` (iMessage). The app already sends `X-Robots-Tag: noindex, nofollow` itself.
 
 The app was tested end to end behind a TLS-terminating proxy with Authentik:
 

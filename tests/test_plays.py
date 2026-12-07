@@ -22,6 +22,9 @@ def post_play(client, csrf, game_id, payload, url="/plays"):
 def test_requires_login(client):
     r = client.get("/", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/login")
+    # A browser (asks for HTML) gets the public splash with a meta refresh to sign-in (link previews, 2026-12).
+    r = client.get("/", headers={"Accept": "text/html"}, follow_redirects=False)
+    assert r.status_code == 200 and 'http-equiv="refresh" content="0;url=/login?next=/"' in r.text
 
 
 def test_create_play_with_rounds(client, db):

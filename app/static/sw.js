@@ -48,8 +48,8 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          // Only cache a real page (not a redirect to sign-in).
-          if (cacheable && res.ok && !res.redirected) {
+          // Only cache a real page (not a redirect to sign-in, nor the signed-out splash page).
+          if (cacheable && res.ok && !res.redirected && !res.headers.get("X-Login-Splash")) {
             const copy = res.clone();
             caches.open(PAGES).then((c) => c.put("/plays/new", copy));
           }
