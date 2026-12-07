@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Source of app/static/og.png (1200x630 link-preview card). Render with headless Firefox:
+     firefox --headless --screenshot app/static/og.png --window-size=1200,630 file://$PWD/design/og-card.html
+     Centred so square crops (WhatsApp, Android) still show the name. -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body { font-family: "Noto Sans", "DejaVu Sans", sans-serif; color: #fff; position: relative;
+    background: radial-gradient(ellipse 75% 85% at 50% 42%, #3f7ee6 0%, #2b67cf 45%, #183f86 100%); }
+  .felt { position: absolute; inset: 0; opacity: .08;
+    background-image: radial-gradient(#fff 1.2px, transparent 1.3px); background-size: 22px 22px; }
+  .die { position: absolute; width: 150px; height: 150px; border-radius: 30px; background: #fff;
+    box-shadow: 0 22px 50px rgba(5,20,60,.45), inset 0 -8px 0 rgba(0,0,0,.08); }
+  .die i { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: #2b67cf; }
+  .card { position: absolute; width: 150px; height: 210px; border-radius: 16px; background: #fdf3dc;
+    box-shadow: 0 22px 50px rgba(5,20,60,.45); border: 6px solid #fff; display: grid; place-items: center;
+    font-weight: 800; font-size: 74px; color: #946010; }
+  .d1 { left: 40px; top: 50px; transform: rotate(-14deg); }
+  .d2 { right: 50px; top: 360px; transform: rotate(12deg); }
+  .c1 { left: 70px; top: 330px; transform: rotate(9deg); }
+  .c2 { right: 40px; top: 40px; transform: rotate(-10deg); color: #c0392b; }
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .logo { width: 118px; height: 118px; margin-bottom: 14px; filter: drop-shadow(0 10px 26px rgba(5,20,60,.45)); }
+  h1 { margin: 0; font-size: 108px; font-weight: 800; letter-spacing: -2px; line-height: 1; text-shadow: 0 6px 30px rgba(5,20,60,.45); }
+  p { margin: 18px 0 0; font-size: 36px; font-weight: 500; color: #e6eeff; }
+  .board { display: flex; gap: 12px; margin-top: 34px; }
+  .row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
+    padding: 8px 18px 8px 8px; border-radius: 999px; font-size: 24px; font-weight: 700; }
+  .row b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; color: #1d1c1a; }
+  .row.win { background: #fdf3dc; color: #6b4508; border-color: transparent; }
+</style></head><body>
+  <div class="felt"></div>
+  <div class="die d1"><i style="left:28px;top:28px"></i><i style="right:28px;bottom:28px"></i><i style="left:61px;top:61px"></i></div>
+  <div class="die d2"><i style="left:28px;top:28px"></i><i style="right:28px;top:28px"></i><i style="left:28px;bottom:28px"></i><i style="right:28px;bottom:28px"></i><i style="left:61px;top:61px"></i></div>
+  <div class="card c1">7</div>
+  <div class="card c2">A</div>
+  <div class="center">
+    <svg class="logo" viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="6" fill="#fff"/><g fill="#2b67cf"><circle cx="10.5" cy="10.5" r="2.6"/><circle cx="21.5" cy="10.5" r="2.6"/><circle cx="16" cy="16" r="2.6"/><circle cx="10.5" cy="21.5" r="2.6"/><circle cx="21.5" cy="21.5" r="2.6"/></g></svg>
+    <h1>Game Night</h1>
+    <p>Log plays. Keep score. Crown the winner.</p>
+    <div class="board">
+      <span class="row win"><b style="background:#f2c14e">1</b>Winner 🏆</span>
+      <span class="row"><b style="background:#9cc3ff">2</b>42 pts</span>
+      <span class="row"><b style="background:#b9e3c6">3</b>37 pts</span>
+    </div>
+  </div>
+</body></html>

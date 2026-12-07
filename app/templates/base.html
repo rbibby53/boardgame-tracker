@@ -13,6 +13,24 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="{{ settings.app_name }}">
+  {# Link-preview card (iMessage, WhatsApp, Slack, Discord...). Signed-out visitors get splash.html, which carries these. #}
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Log board game plays, keep score together and see who wins.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ settings.app_name }}">
+  <meta property="og:title" content="{{ settings.app_name }}">
+  <meta property="og:description" content="Log board game plays, keep score together and see who wins.">
+  <meta property="og:url" content="{{ settings.base_url }}/">
+  <meta property="og:image" content="{{ settings.base_url }}/static/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ settings.app_name }}: log plays, keep score, crown the winner.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ settings.app_name }}">
+  <meta name="twitter:description" content="Log board game plays, keep score together and see who wins.">
+  <meta name="twitter:image" content="{{ settings.base_url }}/static/og.png">
+  {% block head %}{% endblock %}
   <script src="/static/vendor/chart.umd.min.js?v={{ V }}" defer></script>
   <script src="/static/app.js?v={{ V }}" defer></script>
 </head>
