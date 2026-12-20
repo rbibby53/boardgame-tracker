@@ -99,7 +99,10 @@ def upsert_from_claims(db: Session, claims: dict) -> Player:
     if player is None and username:
         player = db.scalar(select(Player).where(Player.source == "sso", Player.username == username))
     if player is None and email:
-        player = db.scalar(select(Player).where(Player.source == "sso", func.lower(Player.email) == email.lower()))
+        # Only a row that has no subject yet: emails aren't unique in Authentik (and people can change their own), so
+        # matching one that belongs to another subject would hand that person's player (and role) to whoever claims it.
+        player = db.scalar(select(Player).where(Player.source == "sso", func.lower(Player.email) == email.lower(),
+                                                Player.sub.is_(None)))
     if player is None:
         player = Player(source="sso", display_name=username or email or "Player")
         db.add(player)

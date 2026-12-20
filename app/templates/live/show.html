@@ -10,7 +10,7 @@
   {% if night.is_open %}
   <div class="row">
     {% if me_here %}
-      <form class="inline" method="post" action="/live/{{ night.id }}/leave" onsubmit="return confirm('Leave {{ night.title }}? You can come back any time.')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Leave</button></form>
+      <form class="inline" method="post" action="/live/{{ night.id }}/leave" onsubmit="return confirm({{ ('Leave ' ~ night.title ~ '? You can come back any time.')|tojson|forceescape }})"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Leave</button></form>
       {% if can('log_plays') %}<form class="inline" method="post" action="/live/{{ night.id }}/end" onsubmit="return confirm('End the night for everyone?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost">End night</button></form>{% endif %}
     {% else %}
       <form class="inline" method="post" action="/live/{{ night.id }}/join"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn primary">I'm here: join</button></form>

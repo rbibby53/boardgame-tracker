@@ -52,3 +52,19 @@ def test_notification_failure_does_not_break_save(client, db, monkeypatch):
                                     "payload": json.dumps({"players": [{"player_id": ryan.id, "score": 1}]})},
                     follow_redirects=False)
     assert r.status_code == 303
+
+
+@respx.mock
+def test_webhook_urls_stay_out_of_the_log(client, caplog):
+    """httpx logs each request URL at INFO, and a Discord / Home Assistant webhook URL is the credential."""
+    import logging
+
+    from app import notify
+
+    s = get_settings().model_copy(update={"discord_webhook_url": "https://discord.example.test/api/webhooks/1/s3cret",
+                                          "notify_webhook_url": "https://ha.example.test/api/webhook/s3cret"})
+    respx.post(s.discord_webhook_url).mock(return_value=httpx.Response(204))
+    respx.post(s.notify_webhook_url).mock(return_value=httpx.Response(200))
+    with caplog.at_level(logging.INFO):
+        assert notify.send(s, {"headline": "h", "body": "b", "url": "u"}) == []
+    assert "s3cret" not in caplog.text
