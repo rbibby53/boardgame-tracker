@@ -28,6 +28,8 @@ NO_SPLASH = {"/plays/new"}
 # Files (photos, covers) are never answered with the splash, only with the plain redirect.
 NO_SPLASH_PREFIXES = ("/photos/", "/covers/", "/static/")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# httpx logs every request URL at INFO; webhook URLs (Discord, ntfy topic, Home Assistant) are secrets in themselves.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 def run_migrations() -> None:

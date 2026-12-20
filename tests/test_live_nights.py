@@ -222,3 +222,26 @@ def test_only_people_at_the_night_end_it(client, db):
     db.expire_all()
     assert db.get(LiveNight, nid).ended_reason == "ended"
     assert "Game night at Mom" not in client.get("/").text.split("Latest plays")[0]
+
+
+def test_names_in_confirm_prompts_cannot_run_script(client, db):
+    """A game name or night title inside an inline confirm() must stay a string: HTML-escaping alone isn't enough
+    there, because the browser decodes &#39; back to a quote before running the handler."""
+    import html
+
+    csrf = login(client, "Mom")
+    g = Game(name="x');alert(1);//", min_players=1, max_players=9)
+    db.add(g)
+    db.commit()
+    nid = start(client, csrf, title="t');alert(2);//\"")
+    client.post(f"/live/{nid}/start", data={"csrf": csrf, "game_id": g.id})
+    seen = []
+    for path in (f"/live/{nid}", f"/live/{nid}/panel"):
+        for attr in re.findall(r'onsubmit="([^"]*)"', client.get(path).text):
+            seen.append(html.unescape(attr))  # what the browser hands to the script engine
+    stop = next(js for js in seen if "without saving" in js)
+    leave = next(js for js in seen if "come back any time" in js)
+    for js, text in ((stop, "Stop x');alert(1);// without saving it? The scores so far are lost."),
+                     (leave, "Leave t');alert(2);//\"? You can come back any time.")):
+        arg = re.fullmatch(r"return confirm\((.*)\)", js).group(1)
+        assert json.loads(arg) == text  # one JSON string literal, nothing after it

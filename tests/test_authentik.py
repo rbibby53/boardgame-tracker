@@ -93,3 +93,22 @@ def test_callback_route_logs_in(client, monkeypatch):
     r = client.get("/auth/callback", follow_redirects=False)
     assert r.status_code == 303
     assert "Jen" in client.get("/").text
+
+
+def test_login_cannot_take_over_a_player_by_email(db):
+    """Emails aren't unique in Authentik and people can edit their own: a new subject claiming someone's email
+    gets their own player, not that person's (and not their admin role)."""
+    ryan = upsert_from_claims(db, {"sub": "hash-1", "preferred_username": "ryan", "email": "ryan@example.test",
+                                   "groups": ["Game Admins"]})
+    assert ryan.is_admin
+    other = upsert_from_claims(db, {"sub": "hash-99", "preferred_username": "mallory", "email": "Ryan@example.test"})
+    assert other.id != ryan.id and not other.is_admin
+    db.refresh(ryan)
+    assert ryan.sub == "hash-1" and ryan.username == "ryan" and ryan.is_admin
+    # the same subject signing in again still finds its own player
+    assert upsert_from_claims(db, {"sub": "hash-1", "preferred_username": "ryan"}).id == ryan.id
+    # a row with no subject yet is still linked by email
+    db.add(Player(source="sso", display_name="Old", email="old@example.test"))
+    db.commit()
+    linked = upsert_from_claims(db, {"sub": "hash-5", "email": "OLD@example.test"})
+    assert linked.display_name == "Old" and linked.sub == "hash-5"

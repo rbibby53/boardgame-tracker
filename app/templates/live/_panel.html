@@ -19,7 +19,7 @@
       {% if cur.keeper and cur.keeper.id == user.id %}<a class="btn primary" href="/plays/new?night={{ night.id }}">Back to scoring</a>
       {% elif can_run %}<form class="inline" method="post" action="/live/{{ night.id }}/takeover"><input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="btn">Keep score instead</button></form>{% endif %}
-      {% if can_run %}<form class="inline" method="post" action="/live/{{ night.id }}/current/stop" onsubmit="return confirm('Stop {{ cur.game.name }} without saving it? The scores so far are lost.')"><input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if can_run %}<form class="inline" method="post" action="/live/{{ night.id }}/current/stop" onsubmit="return confirm({{ ('Stop ' ~ cur.game.name ~ ' without saving it? The scores so far are lost.')|tojson|forceescape }})"><input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="btn ghost sm">Stop without saving</button></form>{% endif %}
     </div>
   </section>
