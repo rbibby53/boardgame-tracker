@@ -9,7 +9,8 @@
 {% endfor %}
 <form class="card" method="get" action="/pick" style="margin-bottom:1rem">
   <div class="fields">
-    <div><label for="players">Players tonight</label><input type="number" id="players" name="players" min="1" max="20" inputmode="numeric" value="{{ f.players or '' }}"></div>
+    <div><label for="players">Players tonight</label><input type="number" id="players" name="players" min="1" max="20" inputmode="numeric" value="{{ f.players or '' }}">
+      <div class="chips quick" data-fill="players" role="group" aria-label="Players tonight">{% for n in range(2, 9) %}<button type="button" class="chip{{ ' on' if f.players == n }}" data-v="{{ n }}" aria-pressed="{{ 'true' if f.players == n else 'false' }}">{{ n }}</button>{% endfor %}</div></div>
     <div><label for="minutes">Time we have (minutes)</label><input type="number" id="minutes" name="minutes" min="5" step="5" inputmode="numeric" value="{{ f.minutes or '' }}" placeholder="any"></div>
     <div><label for="sort">Sort by</label><select id="sort" name="sort">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if f.sort == k }}>{{ v }}</option>{% endfor %}</select></div>
     {% if any_owned or has_favs %}<div><label for="shelf">Games</label><select id="shelf" name="shelf">

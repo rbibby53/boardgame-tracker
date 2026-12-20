@@ -22,6 +22,18 @@
 </section>
 {% endif %}
 
+{% if totals.plays == 0 %}
+{# Nothing logged yet: three counters and two empty boxes said nothing. Say what to do first instead. #}
+<section class="card first-run">
+  <h2>Nothing logged yet</h2>
+  <p class="muted">{{ totals.games }} game{{ 's' if totals.games != 1 }} and {{ totals.players }} player{{ 's' if totals.players != 1 }} are ready. Log a play after a game, or start a game night and let everyone keep score from their phone. Leaderboards, ratings and awards appear here once there is something to count.</p>
+  <div class="row">
+    {% if can('log_plays') %}<a class="btn primary" href="/plays/new">Log your first play</a>
+    <a class="btn" href="/live/new">Start a game night</a>{% endif %}
+    <a class="btn ghost" href="/pick">Help us pick a game</a>
+  </div>
+</section>
+{% else %}
 <div class="grid stats" style="margin-bottom:1rem">
   <div class="card stat"><div class="v">{{ totals.plays }}</div><div class="l">Plays logged</div></div>
   <div class="card stat"><div class="v">{{ totals.games }}</div><div class="l">Games</div></div>
@@ -82,6 +94,7 @@
     <p class="small muted" style="padding:0 1rem">Competitive games only. Co-op results show on each game's page. Rating is an OpenSkill skill estimate that weighs who you beat; everyone starts at 1000.</p>
   </section>
 </div>
+{% endif %}
 
 {% if awards %}
 <section class="card" style="margin-top:1rem">

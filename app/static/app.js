@@ -113,13 +113,20 @@ window.GN = (() => {
     });
   });
 
-  // On phones the tab row scrolls sideways: bring the current page's tab into view.
-  document.addEventListener("DOMContentLoaded", () => {
-    const on = document.querySelector(".nav a.on"), nav = on && on.parentElement;
-    if (nav && nav.scrollWidth > nav.clientWidth) {
-      nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left
-        - (nav.clientWidth - on.offsetWidth) / 2;
-    }
+  // Quick-pick chips: <div data-fill="inputId"> holds buttons with data-v; tapping one fills the input
+  // (the picker's "Players tonight"). The input stays, for any other number.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fill] button[data-v]");
+    if (!b) return;
+    const box = b.closest("[data-fill]"), input = document.getElementById(box.dataset.fill);
+    if (!input) return;
+    input.value = b.dataset.v;
+    box.querySelectorAll("button[data-v]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+  });
+  document.addEventListener("input", (e) => {
+    document.querySelectorAll(`[data-fill="${e.target.id}"] button[data-v]`).forEach((x) => {
+      const on = x.dataset.v === e.target.value; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on));
+    });
   });
 
   return { tab, lineChart, forget };
