@@ -471,4 +471,11 @@ export SECRET_KEY=$(openssl rand -hex 32) DEV_MODE=true DATABASE_URL=sqlite:///.
 
 Schema changes go through Alembic (`.venv/bin/alembic revision --autogenerate -m "..."`) and run automatically at startup.
 
+### Releasing
+
+Bump `VERSION`, add a section for it at the top of `CHANGELOG.md`, and merge to main. The image
+workflow tags the image with the version (`X.Y.Z` and `X.Y`) as well as `latest`, then publishes
+the GitHub release with that changelog section. A merge that leaves `VERSION` alone only updates
+`latest`.
+
 **Built with** FastAPI, SQLAlchemy 2 and Alembic, Authlib, OpenSkill, Pillow (+ pillow-heif), Jinja templates with a little vanilla JS, and Chart.js (vendored).
