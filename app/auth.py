@@ -89,7 +89,8 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> Player:
     if s.reauth_hours > 0 and age > s.reauth_hours * 3600:
         # The re-check happens on a page load, where nothing is lost. Saving a play, a live score or a vote keeps
         # working until the next one, but only for as long again, so a tab left open can't dodge it for ever.
-        if is_page_load(request) or age > 2 * s.reauth_hours * 3600:
+        # A session from before sign-ins were timed (no auth_at) waits for a page load as well.
+        if is_page_load(request) or (auth_at and age > 2 * s.reauth_hours * 3600):
             raise ReauthRequired()
     cfg = permissions.load(db)
     request.state.user = player

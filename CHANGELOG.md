@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.2.0 — 2026-12-27
+
+Sign-in
+
+- **The sign-in provider can sign people out here** (OpenID Connect back-channel logout). Set the
+  provider's Logout URI to `BASE_URL/auth/backchannel-logout`, method Back-channel (Authentik 2025.8
+  or later). Signing out of Authentik, or being deactivated there, then ends that person's sessions
+  here at once. See the README.
+- **Sign-in is re-checked once a day** (`REAUTH_HOURS`, 24 by default; `0` for never). The next page
+  someone opens goes through the provider and straight back, without asking anything while they are
+  still signed in there, so a change to their groups or their removal takes effect within a day.
+  Saving a play, a score or a vote is never interrupted.
+- **Signing out stays signed out.** The signed-out page waits for "Sign in again" instead of
+  forwarding straight back through the provider.
+- Sign-in problems say what happened in plain words and offer "Try again".
+- `OIDC_GROUPS_CLAIM` names the claim that lists someone's groups (`groups` by default).
+
+Pages
+
+- The BoardGameGeek lookup on the add and edit game form works again.
+- A wrong or mistyped address shows the app's own error page in plain words instead of raw JSON, and
+  only offers "Sign in" to someone who isn't signed in.
+- A refused live-night vote shows the real reason instead of "Couldn't vote".
+- Phones: buttons, chips and boxes are at least 40px tall, the dashboard leaderboard fits without
+  sideways scrolling, wider tables show a soft edge where there is more, and the permissions table
+  shows all three editable roles at once.
+- Keyboard and screen readers: "Skip to content" comes first, the current tab and flash messages are
+  announced, and every filter, dropdown and file picker has a name.
+- Placeholder text meets AA contrast in dark mode, and animations are off under "reduce motion".
+
+Upgrading: everyone is sent through the sign-in provider once, the next time they open a page. They
+are not asked anything if they are still signed in there.
+
 ## 1.1.0 — 2026-12-27
 
 - Sign-in and the Authentik sync: a person's preferred name (the OIDC `nickname` claim, the Authentik

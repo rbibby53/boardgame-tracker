@@ -1,11 +1,14 @@
 """Sign-in through the provider: the whole flow against a pretend one, the daily re-check, the provider's
 back-channel logout, and signing out."""
+import base64
+import json
 import time
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 import respx
 from httpx import Response
+from itsdangerous import TimestampSigner
 from joserfc import jwt
 from joserfc.jwk import OctKey, RSAKey
 from sqlalchemy import select
@@ -76,6 +79,23 @@ def test_daily_recheck_waits_for_a_page_load(client, monkeypatch):
     # signing in again resets the clock
     client.post("/dev-login", data={"new_name": "Tester Two"})
     assert client.get("/games", follow_redirects=False).status_code == 200
+
+
+def forget_when_they_signed_in(client, cookie="bg_session"):
+    """Rewrite the session cookie as one from before sign-ins were timed: the same session without auth_at."""
+    signer = TimestampSigner(get_settings().secret_key)
+    data = json.loads(base64.b64decode(signer.unsign(client.cookies.get(cookie))))
+    del data["auth_at"]
+    client.cookies.set(cookie, signer.sign(base64.b64encode(json.dumps(data).encode())).decode())
+
+
+def test_a_session_from_before_the_upgrade_is_rechecked_on_a_page_load(client):
+    tok = login(client)
+    forget_when_they_signed_in(client)
+    r = client.post("/games", data={"csrf": tok, "name": "Azul"}, follow_redirects=False)
+    assert r.status_code == 303 and "/login" not in r.headers["location"]
+    r = client.get("/games", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/login?next=/games"
 
 
 def test_recheck_can_be_turned_off(client, monkeypatch):
