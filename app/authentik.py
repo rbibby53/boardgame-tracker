@@ -121,7 +121,10 @@ def apply_users(db: Session, settings: Settings, users: list[dict]) -> SyncResul
         # Preferred name (Authentik user attribute `nickname`) before the full name, like the sign-in does,
         # so a sync does not put the full name back.
         nick = " ".join((_field(u, "attributes.nickname") or "").split())[:40]
+        if nick.lower() == (username or "").strip().lower():
+            nick = ""  # only the username, which sign-in ignores too
         player.display_name = nick or (u.get("name") or "").strip() or username or player.display_name
+        player.full_name = " ".join((u.get("name") or "").split())[:150] or None
         player.email = u.get("email") or None
         player.avatar_url = avatar_for(u, settings.authentik_url)
         player.is_active = True

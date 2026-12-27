@@ -14,6 +14,11 @@
     </form>{% endif %}
   </div>
 </div>
+<form class="search-row" method="get" action="/players" role="search">
+  {% if inactive %}<input type="hidden" name="inactive" value="true">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Nickname, full name or username…" aria-label="Find a player" autocomplete="off">
+  <button class="btn">Search</button>
+</form>
 <div class="card flush">
   {% if players %}
   <div class="table-wrap"><table>
@@ -22,7 +27,7 @@
     {% for p in players %}
       <tr>
         <td><a class="who" href="/players/{{ p.id }}">{{ avatar(p) }}<span class="n">{{ p.display_name }}</span></a>
-          {% if p.username %}<span class="muted small"> @{{ p.username }}</span>{% endif %}</td>
+          {% if can('admin') and p.other_name %}<span class="muted small"> {{ p.other_name }}</span>{% endif %}{% if p.username %}<span class="muted small"> @{{ p.username }}</span>{% endif %}</td>
         <td>{% if p.source == "local" %}<span class="tag">guest</span>{% endif %}{% set r = role_of(p) %}{% if p.source == "sso" and r != "player" %} <span class="tag">{{ r }}</span>{% endif %}</td>
         <td class="num">{{ counts.get(p.id, 0) }}</td>
         <td class="num">{{ wins.get(p.id, 0) }}</td>
@@ -30,6 +35,6 @@
     {% endfor %}
     </tbody>
   </table></div>
-  {% else %}<div class="empty">No players.</div>{% endif %}
+  {% else %}<div class="empty">{% if q %}Nobody matches “{{ q }}”. <a href="/players{{ '?inactive=true' if inactive }}">Show everyone</a>{% else %}No players.{% endif %}</div>{% endif %}
 </div>
 {% endblock %}

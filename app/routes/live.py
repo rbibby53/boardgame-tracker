@@ -147,6 +147,9 @@ async def add_person(night_id: int, request: Request, user: Player = Depends(req
         if not can(request, "manage_guests"):
             raise HTTPException(403)
         p = db.scalar(select(Player).where(func.lower(Player.display_name) == guest.lower(), Player.source == "local"))
+        if p is None:  # the full name of someone shown by a nickname: that person, not a new guest
+            p = db.scalar(select(Player).where(func.lower(Player.full_name) == guest.lower(),
+                                               Player.full_name != Player.display_name, Player.is_active.is_(True)))
         if p is None:
             p = Player(display_name=guest, source="local")
             db.add(p)

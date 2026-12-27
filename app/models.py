@@ -13,7 +13,10 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    and_,
     false,
+    or_,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -50,7 +53,8 @@ class Player(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     sub: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
     username: Mapped[str | None] = mapped_column(String(150), index=True)
-    display_name: Mapped[str] = mapped_column(String(150))
+    display_name: Mapped[str] = mapped_column(String(150))  # what to call them: nickname, else full name
+    full_name: Mapped[str | None] = mapped_column(String(150))  # from sign-in or sync, whatever display_name shows
     email: Mapped[str | None] = mapped_column(String(255))
     avatar_url: Mapped[str | None] = mapped_column(Text)
     color: Mapped[str | None] = mapped_column(String(9))
@@ -70,6 +74,23 @@ class Player(Base):
     @property
     def display_color(self) -> str:
         return self.color or PALETTE[(self.id or 0) % len(PALETTE)]
+
+    @property
+    def other_name(self) -> str:
+        """Their full name when they are shown by a nickname, else "". Shown to admins and to themselves."""
+        full = self.full_name or ""
+        return full if full.lower() != self.display_name.lower() else ""
+
+    @property
+    def label_full(self) -> str:
+        return f"{self.display_name} ({self.other_name})" if self.other_name else self.display_name
+
+    @classmethod
+    def matches(cls, q: str):
+        """SQL condition: every word of q is in the person's nickname, full name or username, so "Bobby",
+        "Robert Bibby" and "Bobby Bibby" all find the same person. The play form does the same in play-form.js."""
+        cols = (cls.display_name, cls.full_name, cls.username)
+        return and_(true(), *[or_(*[c.icontains(w, autoescape=True) for c in cols]) for w in q.split()])
 
     @property
     def initials(self) -> str:

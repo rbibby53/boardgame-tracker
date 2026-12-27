@@ -136,3 +136,57 @@ def test_sync_keeps_the_preferred_name(db):
     run_sync(db, get_settings())
     names = {p.username: p.display_name for p in db.scalars(select(Player)).all()}
     assert names == {"robert.b": "Bobby", "sarah": "Sarah"}
+
+
+@respx.mock
+def test_sync_ignores_a_nickname_that_is_only_the_username(db):
+    bob = ak_user(8, "robert.b", "Robert Bibby", groups=["Game Night"])
+    bob["attributes"] = {"nickname": "Robert.B"}
+    respx.get(URL).mock(return_value=page([bob]))
+    run_sync(db, get_settings())
+    assert db.scalar(select(Player)).display_name == "Robert Bibby"  # the same name sign-in would give
+
+
+def test_player_is_found_by_nickname_or_full_name(client, db):
+    from tests.conftest import login
+
+    csrf = login(client, "Ryan")
+    bob = upsert_from_claims(db, {"sub": "h1", "preferred_username": "rb_77", "name": "Robert Bibby", "nickname": "Bobby"})
+    upsert_from_claims(db, {"sub": "h2", "preferred_username": "casey", "name": "Casey Wood"})
+    assert (bob.display_name, bob.full_name) == ("Bobby", "Robert Bibby")
+    for q in ("bobby", "ROBERT", "robert bibby", "Bobby Bibby", "rb_77"):
+        html = client.get("/players", params={"q": q}).text
+        assert f'href="/players/{bob.id}"' in html and "casey" not in html, q
+    assert "Nobody matches" in client.get("/players", params={"q": "Robert Wood"}).text
+    assert "Robert Bibby" in client.get("/plays/new").text  # what "Find a player" looks through
+
+    # typed as a guest by full name: the same person, not a second one
+    r = client.post("/players", json={"name": "robert bibby"}, headers={"X-CSRF-Token": csrf}).json()
+    assert r["id"] == bob.id and r["existing"] and r["name"] == "Bobby"
+
+    # admins see the full name; other players don't
+    assert "Robert Bibby" in client.get(f"/players/{bob.id}").text
+    login(client, "Pat")
+    pat = db.scalar(select(Player).where(Player.display_name == "Pat"))
+    pat.is_admin = False
+    db.commit()
+    for url in ("/players", f"/players/{bob.id}"):
+        assert "Robert" not in client.get(url).text, url
+
+
+def test_import_and_live_night_know_people_by_full_name(client, db):
+    from app import importer
+    from app.models import LiveNight
+    from tests.conftest import login
+
+    csrf = login(client, "Ryan")
+    bob = upsert_from_claims(db, {"sub": "h1", "preferred_username": "robert.b", "name": "Robert Bibby", "nickname": "Bobby"})
+    _, by_name = importer._player_index(db)
+    assert by_name["robert bibby"].id == by_name["bobby"].id == bob.id
+
+    client.post("/live", data={"csrf": csrf, "title": "Friday"})
+    night = db.scalar(select(LiveNight))
+    client.post(f"/live/{night.id}/people", data={"csrf": csrf, "guest": "Robert Bibby"})
+    db.expire_all()
+    assert bob.id in {m.player_id for m in night.here}
+    assert db.scalar(select(Player).where(Player.source == "local", Player.display_name == "Robert Bibby")) is None

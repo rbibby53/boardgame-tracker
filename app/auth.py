@@ -175,6 +175,7 @@ def upsert_from_claims(db: Session, claims: dict) -> Player:
     player.username = username or player.username
     player.email = email or player.email
     player.display_name = display_name(claims) or username or player.display_name
+    player.full_name = " ".join(str(claims.get("name") or "").split())[:150] or player.full_name
     player.is_active = True
     player.last_login = utcnow()
     groups = claim_groups(claims)
