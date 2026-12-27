@@ -21,14 +21,16 @@ def _can_edit(request: Request, user: Player, p: Player) -> bool:
 
 
 @router.get("")
-def list_players(request: Request, inactive: bool = False, user: Player = Depends(current_user),
+def list_players(request: Request, inactive: bool = False, q: str = "", user: Player = Depends(current_user),
                  db: Session = Depends(get_db)):
     counts = dict(db.execute(select(PlaySeat.player_id, func.count()).group_by(PlaySeat.player_id)).all())
     wins = dict(db.execute(select(PlaySeat.player_id, func.count()).where(PlaySeat.is_winner.is_(True))
                            .group_by(PlaySeat.player_id)).all())
-    players = db.scalars(select(Player).where(Player.is_active.is_(not inactive)).order_by(Player.display_name)).all()
+    q = q.strip()
+    players = db.scalars(select(Player).where(Player.is_active.is_(not inactive), Player.matches(q))
+                         .order_by(Player.display_name)).all()
     return render(request, "players/list.html", {
-        "players": players, "counts": counts, "wins": wins, "inactive": inactive,
+        "players": players, "counts": counts, "wins": wins, "inactive": inactive, "q": q,
         "color_for": stats.color_for,
     })
 
@@ -47,6 +49,9 @@ async def create_guest(request: Request, user: Player = Depends(require("manage_
         return RedirectResponse("/players", status_code=303)
     existing = db.scalar(select(Player).where(func.lower(Player.display_name) == name.lower(),
                                               Player.is_active.is_(True)))
+    if existing is None:  # someone shown by a nickname, typed by their full name: not a new guest
+        existing = db.scalar(select(Player).where(func.lower(Player.full_name) == name.lower(),
+                                                  Player.is_active.is_(True)))
     p = existing or Player(display_name=name, source="local")
     if not existing:
         db.add(p)

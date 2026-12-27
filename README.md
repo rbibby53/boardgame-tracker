@@ -183,6 +183,15 @@ Tested against Authentik 2026.8.
 - **Sign out** ends the session here and at Authentik (its end-session endpoint), then stays on a signed-out page until the person chooses to sign in again.
 - Nested groups: Authentik's `groups` claim lists direct groups only. To count inherited ones, add a scope mapping returning `{"all_groups": [g.name for g in request.user.all_groups()]}`, add its scope to `OIDC_SCOPES`, and set `OIDC_GROUPS_CLAIM=all_groups`.
 
+**Nicknames (optional)**
+
+A person's nickname is the name shown; their full name is kept too, so searching finds them by either. Set `nickname: Bobby` in the user's **Attributes** in Authentik. The roster sync reads it from there. For sign-in to send the same one (Authentik's default `profile` mapping sends the username as `nickname`, which is ignored):
+
+1. Under **Customization → Property Mappings**, create a scope mapping with scope name `profile` and the default `profile` mapping's expression, changing its `nickname` line to `"nickname": request.user.attributes.get("nickname") or request.user.username,`.
+2. On the provider, select it in place of the default `profile` mapping.
+
+Do both if you use the roster sync: otherwise the name shown changes between the nickname and the full name with each sync and sign-in.
+
 ### 2. Player roster sync (read-only token)
 
 1. **Directory → Users → Create Service account**, e.g. `boardgames-sync`.

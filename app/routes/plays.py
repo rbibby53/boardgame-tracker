@@ -112,8 +112,9 @@ def _form_context(db: Session, user: Player, play: Play | None, state: dict, err
                        "last_expansions": last_exp.get(g.id, []),
                        "categories": [{"id": c.id, "name": c.name, "archived": c.archived} for c in g.categories]}
                       for g in games],
-            "players": [{"id": p.id, "name": p.display_name, "initials": p.initials, "color": color_for(p),
-                         "avatar": p.avatar_url, "guest": p.source == "local",
+            "players": [{"id": p.id, "name": p.display_name,
+                         "find": " ".join(filter(None, (p.full_name, p.username))),  # also searched, not shown
+                         "initials": p.initials, "color": color_for(p), "avatar": p.avatar_url, "guest": p.source == "local",
                          "last": played[p.id].isoformat() if p.id in played else None} for p in players],
             "last_lineup": last_lineup,
             "state": state,

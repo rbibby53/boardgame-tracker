@@ -194,7 +194,10 @@
     const many = order.length > CHIP_LIMIT;
     $("chipSearchWrap").hidden = !many;
     const q = chipFilter.trim().toLowerCase();
-    const shown = order.filter((p) => seated(p.id) || (q ? p.name.toLowerCase().includes(q) : true));
+    // every word typed is in their nickname, full name or username (like Player.matches on the server)
+    const words = q.split(/\s+/).filter(Boolean);
+    const called = (p) => { const s = `${p.name} ${p.find || ""}`.toLowerCase(); return words.every((w) => s.includes(w)); };
+    const shown = order.filter((p) => seated(p.id) || called(p));
     const visible = q || showAllChips || !many ? shown : shown.slice(0, Math.max(CHIP_LIMIT, state.players.length));
     for (const p of visible) {
       const chip = document.createElement("button");

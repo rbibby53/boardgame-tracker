@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **People are found by nickname or full name.** Someone shown by their nickname keeps their full name from
+  sign-in and the Authentik sync too. "Find a player" when logging a play, and a new search on the Players
+  page, find them by nickname, full name, username or a mix of these.
+- Typing the full name of someone shown by their nickname as a guest uses that person instead of making a
+  second player, when logging a play and at a live night. Imports match full names as well.
+- Admins see the full name beside a nickname on Players, Permissions and Merge. Other pages show the nickname
+  only; on your own page you see both.
+- The Authentik sync ignores a `nickname` attribute that is only the username, as sign-in already did.
+- README: how to set and send nicknames from Authentik.
+
+Full names are filled in by the next Authentik sync, or at each person's next sign-in.
+
 ## 1.2.0 — 2026-12-27
 
 Sign-in

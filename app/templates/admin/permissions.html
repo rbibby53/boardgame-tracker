@@ -56,7 +56,7 @@
     <thead><tr><th>Person</th><th>Authentik groups</th><th>Role</th><th>Set role</th></tr></thead>
     <tbody>{% for p, role, why, groups in people %}
       <tr {% if not p.is_active %}class="muted"{% endif %}>
-        <td>{{ who(p) }}{% if not p.is_active %} <span class="tag">inactive</span>{% endif %}</td>
+        <td>{{ who(p) }}{% if p.other_name %} <span class="small muted">{{ p.other_name }}</span>{% endif %}{% if not p.is_active %} <span class="tag">inactive</span>{% endif %}</td>
         <td class="small muted">{{ groups|join(", ") or "—" }}</td>
         <td class="nowrap"><strong>{{ LABELS[role] }}</strong> <span class="small muted">({{ why }})</span></td>
         <td>{% if p.is_admin %}<span class="small muted">from admin group</span>{% else %}

@@ -218,10 +218,15 @@ def discard(token: str) -> None:
 
 def _player_index(db: Session) -> tuple[dict, dict]:
     by_user, by_name = {}, {}
-    for p in db.scalars(select(Player)).all():
+    people = db.scalars(select(Player)).all()
+    for p in people:
         if p.username:
             by_user[p.username.lower()] = p
         by_name.setdefault(p.display_name.lower(), p)
+    # Files often use full names for people shown here by a nickname. What someone is shown as wins.
+    for p in people:
+        if p.full_name:
+            by_name.setdefault(p.full_name.lower(), p)
     return by_user, by_name
 
 
