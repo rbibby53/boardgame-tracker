@@ -118,7 +118,10 @@ def apply_users(db: Session, settings: Settings, users: list[dict]) -> SyncResul
 
         player.sub = sub
         player.username = username
-        player.display_name = (u.get("name") or "").strip() or username or player.display_name
+        # Preferred name (Authentik user attribute `nickname`) before the full name, like the sign-in does,
+        # so a sync does not put the full name back.
+        nick = " ".join((_field(u, "attributes.nickname") or "").split())[:40]
+        player.display_name = nick or (u.get("name") or "").strip() or username or player.display_name
         player.email = u.get("email") or None
         player.avatar_url = avatar_for(u, settings.authentik_url)
         player.is_active = True
