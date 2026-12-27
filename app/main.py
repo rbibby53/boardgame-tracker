@@ -103,6 +103,20 @@ def create_app() -> FastAPI:
     for r in (auth.router, pages.router, plays.router, games.router, players.router, live.router, nights.router, picker.router, polls.router, media.router, games.api, admin.router):
         app.include_router(r)
 
+    @app.exception_handler(auth.ReauthRequired)
+    async def _reauth(request: Request, exc):
+        # Re-check of the sign-in (silent while the provider remembers them): daily on a page load, or at once when
+        # the provider says they signed out. Anything else gets a 401 or a trip through sign-in back to the page.
+        if auth.wants_json(request):
+            return JSONResponse({"error": "Your sign-in needs a refresh. Reload the page to keep going."},
+                                status_code=401)
+        nxt = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        if request.method != "GET":
+            ref = request.headers.get("referer", "")
+            base = get_settings().base_url
+            nxt = ref[len(base):] if ref.startswith(base + "/") else "/"
+        return RedirectResponse(f"/login?next={quote(nxt, safe='/')}", status_code=303)
+
     @app.exception_handler(auth.LoginRequired)
     async def _login_required(request: Request, exc):
         if request.url.path.startswith(("/api/", "/export/")) or request.method != "GET":
@@ -117,8 +131,9 @@ def create_app() -> FastAPI:
         wants_page = bot or "text/html" in request.headers.get("accept", "")
         if not wants_page or request.url.path in NO_SPLASH or request.url.path.startswith(NO_SPLASH_PREFIXES):
             return RedirectResponse(f"/login?next={quote(nxt, safe='/')}", status_code=303)
+        # Someone who just signed out stays on it until they choose to sign in again.
         resp = render(request, "splash.html", {"login_url": f"/login?next={quote(nxt, safe='/')}",
-                                               "bot": bot})
+                                               "bot": bot, "signed_out": bool(request.session.get("signed_out"))})
         resp.headers["X-Login-Splash"] = "1"   # sw.js never caches a response carrying this
         resp.headers["Cache-Control"] = "no-store"
         return resp

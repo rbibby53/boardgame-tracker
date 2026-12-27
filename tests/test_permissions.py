@@ -94,6 +94,6 @@ def test_login_records_groups(client, db, monkeypatch):
             return {}
 
     monkeypatch.setattr(auth, "_client", lambda: Fake())
-    client.get("/auth/callback", follow_redirects=False)
+    client.get("/auth/callback?code=c&state=s", follow_redirects=False)
     p = db.scalar(select(Player).where(Player.username == "gina"))
     assert permissions.groups_of(p) == ["Board Gamers", "Kids"]
