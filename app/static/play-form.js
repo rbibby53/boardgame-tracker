@@ -568,7 +568,7 @@
       }
 
       const wb = document.createElement("button");
-      wb.type = "button"; wb.className = "btn sm win-btn";
+      wb.type = "button"; wb.className = "btn sm win-btn"; wb.dataset.name = p.name;
       wb.onclick = () => {
         if (sc === "coop") return;
         if (!state.winners_manual) {
@@ -624,6 +624,9 @@
       if (sc === "coop") { wb.hidden = true; return; }
       wb.hidden = false;
       wb.textContent = isW ? "🏆 Winner" : (state.winners_manual ? "Mark winner" : "—");
+      // The dash and the trophy say nothing to a screen reader: name the player and say whether they're winning.
+      wb.setAttribute("aria-pressed", isW ? "true" : "false");
+      wb.setAttribute("aria-label", `${wb.dataset.name}: winner`);
       wb.classList.toggle("primary", isW && state.winners_manual);
     });
   }

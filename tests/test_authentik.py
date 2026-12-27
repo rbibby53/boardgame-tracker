@@ -90,7 +90,7 @@ def test_callback_route_logs_in(client, monkeypatch):
             return {"email": "jen@example.test"}
 
     monkeypatch.setattr(auth, "_client", lambda: FakeClient())
-    r = client.get("/auth/callback", follow_redirects=False)
+    r = client.get("/auth/callback?code=c&state=s", follow_redirects=False)
     assert r.status_code == 303
     assert "Jen" in client.get("/").text
 

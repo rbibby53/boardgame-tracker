@@ -175,6 +175,13 @@ Tested against Authentik 2026.8.
 2. **Applications → Create** with slug `boardgames` (any slug works) and the provider above.
 3. **Limit who can sign in:** bind your "Board Gamers" group on the application's **Policy / Group / User Bindings**. `OIDC_ALLOWED_GROUP` is an app-side backstop.
 4. Copy the provider's **OpenID Configuration Issuer** into `OIDC_ISSUER`, e.g. `https://auth.example.com/application/o/boardgames/`.
+5. **Optional, recommended: sign-out from Authentik.** On the provider, set **Logout URI** to `https://games.example.com/auth/backchannel-logout` and **Logout method** to **Back-channel** (Authentik 2025.8 or newer). Authentik then tells the app when someone signs out of it, is deactivated, or has their session ended, and that person's sessions here end at once.
+
+**How sign-in behaves**
+
+- Groups are read at each sign-in, and sign-in is re-checked every `REAUTH_HOURS` (24 by default). The re-check is silent while Authentik still knows the person, and it waits for a page load, so a play being logged or a live score is never lost to it.
+- **Sign out** ends the session here and at Authentik (its end-session endpoint), then stays on a signed-out page until the person chooses to sign in again.
+- Nested groups: Authentik's `groups` claim lists direct groups only. To count inherited ones, add a scope mapping returning `{"all_groups": [g.name for g in request.user.all_groups()]}`, add its scope to `OIDC_SCOPES`, and set `OIDC_GROUPS_CLAIM=all_groups`.
 
 ### 2. Player roster sync (read-only token)
 
@@ -328,6 +335,9 @@ All settings are environment variables; see [`.env.example`](.env.example).
 | `DATABASE_URL` | `sqlite:////data/boardgames.db` | Or `postgresql+psycopg://user:pass@host/db`. |
 | `OIDC_ADMIN_GROUP` | — | Members are always admins. |
 | `OIDC_ALLOWED_GROUP` | — | Optional sign-in gate. Prefer an Authentik binding. |
+| `OIDC_SCOPES` | `openid profile email` | Scopes asked for at sign-in. |
+| `OIDC_GROUPS_CLAIM` | `groups` | Claim holding the group names. |
+| `REAUTH_HOURS` | `24` | Re-check sign-in (and group membership) at least this often, on the next page load. `0` = never. |
 | `AUTHENTIK_URL` / `AUTHENTIK_TOKEN` | — | Enables roster sync. |
 | `AUTHENTIK_GROUP` | — | Which users become players. |
 | `AUTHENTIK_SUB_MODE` | `hashed_user_id` | Must match the provider's subject mode. |

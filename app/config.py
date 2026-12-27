@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     oidc_scopes: str = "openid profile email"
     oidc_admin_group: str = ""  # members get admin in the app
     oidc_allowed_group: str = ""  # optional extra gate; prefer an Authentik policy binding
+    oidc_groups_claim: str = "groups"  # claim holding group names (e.g. a custom one with inherited groups)
+    reauth_hours: int = 24  # re-check sign-in (and so group membership) at least this often; 0 = never
 
     # Authentik API user sync
     authentik_url: str = ""  # e.g. https://auth.example.com

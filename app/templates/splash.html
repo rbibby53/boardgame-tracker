@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {# Signed-out visitors see this instead of a bare redirect, so link previews can read the OG card in base.html.
-   People are forwarded to sign-in at once; known preview bots get no refresh. Shows no app data. #}
-{% block head %}{% if not bot %}<meta http-equiv="refresh" content="0;url={{ login_url }}">{% endif %}{% endblock %}
+   People are forwarded to sign-in at once; known preview bots get no refresh, and neither does someone who just
+   signed out (the forward would sign them straight back in). Shows no app data. #}
+{% block head %}{% if not bot and not signed_out %}<meta http-equiv="refresh" content="0;url={{ login_url }}">{% endif %}{% endblock %}
 {% block content %}
 <div class="login-wrap"><div class="card login-card">
   <img src="/static/favicon.svg" alt="" width="64" height="64">
   <h1>{{ settings.app_name }}</h1>
-  <p class="muted">Log board game plays, keep score together and see who wins.</p>
-  <div class="row" style="justify-content:center"><a class="btn primary" href="{{ login_url }}">Sign in</a></div>
+  {% if signed_out %}<p class="muted" role="status">You're signed out.</p>
+  {% else %}<p class="muted">Log board game plays, keep score together and see who wins.</p>{% endif %}
+  <div class="row" style="justify-content:center"><a class="btn primary" href="{{ login_url }}">{{ "Sign in again" if signed_out else "Sign in" }}</a></div>
 </div></div>
 {% endblock %}

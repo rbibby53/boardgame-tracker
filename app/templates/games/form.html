@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ "Edit " ~ game.name if game else "Add game" }} · {{ settings.app_name }}{% if bgg_enabled %}<script src="/static/game-form.js?v={{ V }}" defer></script>{% endif %}
-{% endblock %}
+{% block title %}{{ "Edit " ~ game.name if game else "Add game" }} · {{ settings.app_name }}{% endblock %}
+{% block head %}{% if bgg_enabled %}<script src="/static/game-form.js?v={{ V }}" defer></script>{% endif %}{% endblock %}
 {% set f = form if form else {} %}
 {% macro val(name, default="") -%}{{ f[name] if name in f else default }}{%- endmacro %}
 {% block content %}

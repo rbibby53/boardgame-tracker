@@ -10,9 +10,9 @@
   </div>
 </div>
 <form class="filters" method="get" style="margin-bottom:1rem">
-  <select name="game" onchange="this.form.submit()"><option value="">All games</option>
+  <select name="game" aria-label="Show plays of" onchange="this.form.submit()"><option value="">All games</option>
     {% for g, mini in games %}<option value="{{ g.id }}" {{ 'selected' if f_game == g.id }}>{{ "  ↳ " if mini }}{{ g.name }}{{ ((" (all)" if g.is_box else " (all versions)") if g.children and not mini) or "" }}</option>{% endfor %}</select>
-  <select name="player" onchange="this.form.submit()"><option value="">Anyone</option>
+  <select name="player" aria-label="Show plays with" onchange="this.form.submit()"><option value="">Anyone</option>
     {% for p in players %}<option value="{{ p.id }}" {{ 'selected' if f_player == p.id }}>{{ p.display_name }}</option>{% endfor %}</select>
   {% if f_game or f_player %}<a class="btn sm ghost" href="/plays">Clear</a>{% endif %}
   <noscript><button class="btn sm">Filter</button></noscript>

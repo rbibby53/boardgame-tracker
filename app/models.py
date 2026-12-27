@@ -61,6 +61,9 @@ class Player(Base):
     role_override: Mapped[str | None] = mapped_column(String(10))
     groups: Mapped[str | None] = mapped_column(Text)  # JSON list of Authentik group names (login + sync)
     last_login: Mapped[datetime | None] = mapped_column(DateTime)
+    # When the sign-in provider last said this person signed out (back-channel logout), as a Unix time.
+    # Sessions that began before it no longer count.
+    signed_out_at: Mapped[float | None] = mapped_column(Float)
     synced_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

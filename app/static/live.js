@@ -14,6 +14,8 @@
     busy = true;
     try {
       const r = await fetch(url, { headers: { Accept: "text/html" }, cache: "no-store" });
+      // the sign-in needs its re-check: reload, which goes through it (silently) and comes back here
+      if (r.status === 401 && !panel.contains(document.activeElement)) { location.reload(); return; }
       if (r.ok) {
         const html = await r.text();
         if (html !== last) {
@@ -47,7 +49,7 @@
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf(), Accept: "application/json" },
         body: JSON.stringify({ option_id: Number(btn.dataset.option), on }),
       });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Couldn't vote");
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't vote");
     } catch (err) {
       alert(err.message);
     } finally {

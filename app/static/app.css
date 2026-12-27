@@ -53,8 +53,16 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible, input[type=
   outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
 }
 summary { cursor: pointer; padding-block: .2rem; }
+/* first stop for the keyboard: jump past the header and tabs */
+.skip { position: absolute; left: .5rem; top: -4rem; z-index: 30; padding: .5rem .9rem; border-radius: 9px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.skip:focus { top: .5rem; outline: 2px solid var(--accent-ink); outline-offset: -4px; text-decoration: none; }
+main:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
 /* standalone small links and links in table cells: at least a 24px tap target */
-a.small, a.hint, td a:not(.btn):not(.who) { display: inline-block; padding-block: .25rem; }
+a.small, a.hint, td a:not(.btn):not(.who), .page-head p a, .stat .l a { display: inline-block; padding-block: .25rem; }
 @media (max-width: 560px) { .hide-sm { display: none !important; } }
 @media (min-width: 561px) { .show-sm { display: none !important; } }
 h1, h2, h3 { line-height: 1.2; margin: 0 0 .5rem; }
@@ -157,7 +165,7 @@ label, .label-like { display: block; font-weight: 550; font-size: .9rem; margin-
 .vote-opt { display: flex; justify-content: space-between; align-items: center; gap: .5rem; min-height: 2.9rem; padding: .5rem .8rem;
   border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
 .vote-opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
-.here-chip { padding-right: .35rem; }
+.here-chip:has(.chip-x) { padding-right: .35rem; }
 .chip-x { border: 0; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; padding: .2rem .4rem; cursor: pointer; border-radius: 6px; min-width: 1.6rem; min-height: 1.6rem; }
 .pile-table td { vertical-align: middle; }
 .pile-table .warn { color: var(--err-ink); }
@@ -175,11 +183,17 @@ input[type=text], input[type=number], input[type=datetime-local], input[type=sea
   background: var(--surface); color: var(--text); font: inherit;
 }
 input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 0; border-color: var(--accent); }
+::placeholder { color: var(--muted); opacity: 1; }
 textarea { min-height: 80px; resize: vertical; }
+/* file pickers: the browser's own button, dressed like the app's */
+input[type=file] { font: inherit; color: var(--muted); width: 100%; max-width: 26rem; min-width: 0; flex: 1 1 14rem; }
+input[type=file]::file-selector-button { font: inherit; font-weight: 550; margin-right: .6rem; padding: .4rem .8rem; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+input[type=file]::file-selector-button:hover { background: var(--surface-2); }
 .fields { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .fields .wide { grid-column: 1 / -1; }
 .check { display: inline-flex; gap: .45rem; align-items: center; font-weight: 500; cursor: pointer; }
-.check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); } /* the whole label is the target */
+.check input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--accent); } /* the whole label is the target */
 td > input[type=checkbox] { width: 1.5rem; height: 1.5rem; accent-color: var(--accent); } /* alone in a cell: 24px */
 .form-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1rem; flex-wrap: wrap; }
 .inline { display: inline; margin: 0; }
@@ -193,7 +207,15 @@ td > input[type=checkbox] { width: 1.5rem; height: 1.5rem; accent-color: var(--a
 .devbar { background: #b91c1c; color: #fff; text-align: center; font-size: .8rem; padding: .2rem; font-weight: 600; }
 
 /* ---------- tables ---------- */
-.table-wrap { overflow-x: auto; }
+.table-wrap {
+  overflow-x: auto;
+  /* a soft shadow at an edge when there is more table that way; the two covers scroll with the table and hide it at the ends */
+  background:
+    linear-gradient(to right, var(--surface) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 40%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--text) 16%, transparent), transparent) left / .6rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--text) 16%, transparent), transparent) right / .6rem 100% no-repeat scroll;
+}
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .55rem .75rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
@@ -204,6 +226,19 @@ tr.sub td:first-child { padding-left: 1.75rem; }
 .pick-table .who span.n { white-space: normal; } /* long names wrap so Players / Length stay on screen */
 @media (max-width: 560px) { .pick-table th, .pick-table td { padding-inline: .45rem; } }
 tr.sub td { font-size: .94em; }
+@media (max-width: 560px) {
+  /* Phones: tighter columns and names that wrap, so a five-column table (the leaderboards) fits without scrolling. */
+  th, td { padding-inline: .4rem; }
+  th:first-child, td:first-child { padding-inline-start: .75rem; }
+  th:last-child, td:last-child { padding-inline-end: .75rem; }
+  td.rank { width: 1.75rem; }
+  td .who span.n { white-space: normal; } /* a long name takes two lines instead of pushing columns off screen */
+  /* Stat cards: three across, and a last row of one or two is widened so no card is left alone at the edge. */
+  .grid.stats { grid-template-columns: repeat(6, 1fr); gap: .6rem; }
+  .grid.stats > * { grid-column: span 2; padding: .8rem; }
+  .grid.stats:has(> :last-child:nth-child(3n+1)) > :nth-last-child(-n+4),
+  .grid.stats:has(> :last-child:nth-child(3n+2)) > :nth-last-child(-n+2) { grid-column: span 3; }
+}
 
 /* ---------- people & chips ---------- */
 .avatar {
@@ -246,6 +281,7 @@ tr.sub td { font-size: .94em; }
 .score-grid table { min-width: 100%; }
 .score-grid th, .score-grid td { padding: .35rem .4rem; border-bottom: 1px solid var(--border); }
 .score-grid th.pl { text-transform: none; letter-spacing: 0; font-size: .85rem; color: var(--text); min-width: 110px; }
+.score-grid th.pl { text-align: right; padding-right: .85rem; }
 .score-grid td.rl { min-width: 110px; }
 .score-grid input[type=number] { width: 100%; min-width: 70px; text-align: right; padding: .4rem .45rem; }
 .score-grid .cell { display: flex; flex-direction: column; gap: .25rem; align-items: stretch; }
@@ -344,7 +380,7 @@ a.badge:hover { background: var(--surface-2); text-decoration: none; }
   #roundsTable thead th:last-child { width: 1.6rem; }
   #roundsTable td:last-child .btn { padding: .2rem .1rem; min-width: 0; }
   .score-grid td.rl input { min-width: 0; padding: .35rem .3rem; }
-  .score-grid th.pl { min-width: 0; font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score-grid th.pl { min-width: 0; font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: .35rem; }
   .score-grid input[type=number] { min-width: 0; padding: .4rem .25rem; }
   .score-grid th, .score-grid td { padding: .3rem .15rem; }
   .score-grid tfoot td { font-size: .85rem; }
@@ -366,7 +402,15 @@ a.badge:hover { background: var(--surface-2); text-decoration: none; }
 .poll-bar { height: 6px; border-radius: 999px; background: var(--surface-2); position: relative; overflow: hidden; margin-top: .2rem; }
 .poll-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--accent); border-radius: inherit; transition: width .3s; }
 .poll-count { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
-.perm-matrix td:first-child { min-width: 260px; }
+@media (min-width: 561px) { .perm-matrix td:first-child { min-width: 260px; } }
+/* Phones: the three roles you can change all fit on screen; the Admin column (always ticked, can't be changed) is left out. */
+@media (max-width: 560px) {
+  .perm-matrix th:last-child, .perm-matrix td:last-child { display: none; }
+  .perm-matrix th { letter-spacing: 0; }
+  .perm-matrix th.num, .perm-matrix td.num { padding-inline: .3rem; text-align: center; }
+  .perm-matrix th.num:nth-last-child(2), .perm-matrix td.num:nth-last-child(2) { padding-inline-end: .75rem; }
+  .perm-matrix td:first-child { font-size: .9rem; }
+}
 .perm-matrix input[type=checkbox] { width: 1.5rem; height: 1.5rem; accent-color: var(--accent); }
 
 /* ---------- games list: cover placeholders + phone rows ---------- */
@@ -381,11 +425,33 @@ a.badge:hover { background: var(--surface-2); text-decoration: none; }
   .game-row .who { display: inline; }
   .game-row .who .cover { vertical-align: middle; margin-right: .45rem; }
   .game-row .who .n { white-space: normal; }
+  .game-row .who { padding-block: .45rem; } /* a taller target for the name; inline padding doesn't move the line */
 }
+@media (min-width: 561px) { .game-row .who { vertical-align: middle; } }
 .chips.quick { margin-top: .4rem; }
 .chips.quick { gap: .25rem; }
 .chips.quick .chip { min-width: 1.9rem; min-height: 2.2rem; padding: .2rem .3rem; justify-content: center; color: var(--text); font: inherit; font-weight: 500; }
 .first-run { margin-bottom: 1rem; }
 .first-run .row { flex-wrap: wrap; gap: .5rem; }
-@media (max-width: 720px) { .chips.quick { gap: .4rem; } .chips.quick .chip { min-width: 2.6rem; min-height: 2.6rem; } }
+@media (max-width: 720px) { .chips.quick { gap: .4rem; } .chips.quick .chip { min-width: 2.6rem; min-height: 2.75rem; } }
+/* Phones: the seven counts share one row instead of leaving "8" on a line of its own. */
+@media (max-width: 560px) { .chips.quick { flex-wrap: nowrap; gap: .3rem; } .chips.quick .chip { flex: 1 1 0; min-width: 0; padding-inline: 0; } }
 @media (max-width: 560px) { .game-row .who .cover.sm { width: 26px; height: 26px; font-size: .75rem; } }
+
+/* ---------- phones: things you tap are at least 40px tall (44px for the main ones) ---------- */
+@media (max-width: 720px) {
+  .btn { min-height: 2.75rem; }
+  .btn.sm { min-height: 2.5rem; padding-inline: .75rem; }
+  .topbar .inner { padding-top: .4rem; }
+  .topbar .me > a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; }
+  button.chip, a.chip, .here-chip { min-height: 2.75rem; padding-right: .8rem; }
+  button.chip .avatar, .here-chip .avatar { width: 28px; height: 28px; margin-left: .15rem; }
+  .here-chip:has(.chip-x) { padding-right: .25rem; }
+  .chip-x { min-width: 2.25rem; min-height: 2.25rem; }
+  .fav-btn { min-width: 2.75rem; min-height: 2.75rem; }
+  .seg label { padding-block: .6rem; }
+  summary { padding-block: .6rem; }
+  select, input[type=text], input[type=number], input[type=search], input[type=datetime-local] { min-height: 2.75rem; }
+  .score-grid input[type=number] { min-height: 2.5rem; }
+  #roundsTable td:last-child .btn { min-height: 2.5rem; }
+}

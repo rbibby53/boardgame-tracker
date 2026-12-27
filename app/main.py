@@ -2,12 +2,16 @@ import asyncio
 import contextlib
 import logging
 import re
+from http import HTTPStatus
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth, backup
@@ -27,6 +31,15 @@ PREVIEW_BOTS = re.compile(r"facebookexternalhit|facebot|twitterbot|slackbot|disc
 NO_SPLASH = {"/plays/new"}
 # Files (photos, covers) are never answered with the splash, only with the plain redirect.
 NO_SPLASH_PREFIXES = ("/photos/", "/covers/", "/static/")
+# Page title and plain-words message for errors raised without one.
+ERROR_PAGES = {
+    400: ("That didn't go through", "Go back, refresh the page, and try again."),
+    403: ("Not allowed", "Your role doesn't allow that. Ask an admin if it should."),
+    404: ("Not found", "That page doesn't exist, or it has been removed."),
+    405: ("Not found", "That address can't be opened that way."),
+    409: ("That didn't go through", ""),
+    413: ("Too big", "That file is too big to upload."),
+}
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 # httpx logs every request URL at INFO; webhook URLs (Discord, ntfy topic, Home Assistant) are secrets in themselves.
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -103,6 +116,20 @@ def create_app() -> FastAPI:
     for r in (auth.router, pages.router, plays.router, games.router, players.router, live.router, nights.router, picker.router, polls.router, media.router, games.api, admin.router):
         app.include_router(r)
 
+    @app.exception_handler(auth.ReauthRequired)
+    async def _reauth(request: Request, exc):
+        # Re-check of the sign-in (silent while the provider remembers them): daily on a page load, or at once when
+        # the provider says they signed out. Anything else gets a 401 or a trip through sign-in back to the page.
+        if auth.wants_json(request):
+            return JSONResponse({"error": "Your sign-in needs a refresh. Reload the page to keep going."},
+                                status_code=401)
+        nxt = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        if request.method != "GET":
+            ref = request.headers.get("referer", "")
+            base = get_settings().base_url
+            nxt = ref[len(base):] if ref.startswith(base + "/") else "/"
+        return RedirectResponse(f"/login?next={quote(nxt, safe='/')}", status_code=303)
+
     @app.exception_handler(auth.LoginRequired)
     async def _login_required(request: Request, exc):
         if request.url.path.startswith(("/api/", "/export/")) or request.method != "GET":
@@ -117,20 +144,41 @@ def create_app() -> FastAPI:
         wants_page = bot or "text/html" in request.headers.get("accept", "")
         if not wants_page or request.url.path in NO_SPLASH or request.url.path.startswith(NO_SPLASH_PREFIXES):
             return RedirectResponse(f"/login?next={quote(nxt, safe='/')}", status_code=303)
+        # Someone who just signed out stays on it until they choose to sign in again.
         resp = render(request, "splash.html", {"login_url": f"/login?next={quote(nxt, safe='/')}",
-                                               "bot": bot})
+                                               "bot": bot, "signed_out": bool(request.session.get("signed_out"))})
         resp.headers["X-Login-Splash"] = "1"   # sw.js never caches a response carrying this
         resp.headers["Cache-Control"] = "no-store"
         return resp
 
+    def _wants_json(request: Request) -> bool:
+        return request.headers.get("accept", "").startswith("application/json") or \
+            request.headers.get("content-type", "").startswith("application/json")
+
+    # Starlette's own errors too (an address that doesn't exist, the wrong method), which otherwise came back as raw
+    # JSON. An error raised without a message gets plain words instead of the bare HTTP phrase ("Not Found").
     @app.exception_handler(HTTPException)
     async def _http_error(request: Request, exc: HTTPException):
-        if request.headers.get("accept", "").startswith("application/json") or \
-                request.headers.get("content-type", "").startswith("application/json"):
+        if _wants_json(request):
             return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
-        titles = {403: "Not allowed", 404: "Not found", 400: "Bad request"}
-        return render(request, "error.html", {"title": titles.get(exc.status_code, "Error"),
-                                              "detail": exc.detail}, exc.status_code)
+        title, plain = ERROR_PAGES.get(exc.status_code, ("Something went wrong", ""))
+        detail = exc.detail
+        if not detail or detail == HTTPStatus(exc.status_code).phrase:
+            detail = plain or detail
+        return render(request, "error.html", {"title": title, "detail": detail}, exc.status_code)
+
+    # An address or form field that doesn't parse (/games/abc, ?page=x): a page instead of FastAPI's JSON list.
+    @app.exception_handler(RequestValidationError)
+    async def _bad_request(request: Request, exc: RequestValidationError):
+        if _wants_json(request):
+            return JSONResponse({"error": "That request wasn't understood.", "detail": jsonable_encoder(exc.errors())},
+                                status_code=422)
+        if request.method in ("GET", "HEAD"):
+            return render(request, "error.html", {"title": ERROR_PAGES[404][0], "detail": ERROR_PAGES[404][1]}, 404)
+        return render(request, "error.html", {
+            "title": "That didn't go through",
+            "detail": "Something in that form wasn't filled in the way it's needed. Go back, check it, and try again.",
+        }, 422)
 
     @app.middleware("http")
     async def _security_headers(request: Request, call_next):
