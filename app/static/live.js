@@ -47,7 +47,7 @@
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf(), Accept: "application/json" },
         body: JSON.stringify({ option_id: Number(btn.dataset.option), on }),
       });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Couldn't vote");
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't vote");
     } catch (err) {
       alert(err.message);
     } finally {
