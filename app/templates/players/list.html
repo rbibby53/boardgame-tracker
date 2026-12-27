@@ -9,7 +9,7 @@
     <a class="btn sm ghost" href="/players{{ '' if inactive else '?inactive=true' }}">{{ "Active" if inactive else "Inactive" }}</a>
     {% if can('manage_guests') %}<form method="post" action="/players" class="row">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <input type="text" name="name" placeholder="Guest name" required maxlength="150" style="width:180px">
+      <input type="text" name="name" aria-label="Guest name" autocomplete="off" placeholder="Guest name" required maxlength="150" style="width:180px">
       <button class="btn sm">+ Add guest</button>
     </form>{% endif %}
   </div>
@@ -17,7 +17,7 @@
 <div class="card flush">
   {% if players %}
   <div class="table-wrap"><table>
-    <thead><tr><th>Player</th><th></th><th class="num">Plays</th><th class="num">Wins</th></tr></thead>
+    <thead><tr><th>Player</th><th><span class="sr-only">Kind</span></th><th class="num">Plays</th><th class="num">Wins</th></tr></thead>
     <tbody>
     {% for p in players %}
       <tr>

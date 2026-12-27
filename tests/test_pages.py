@@ -70,3 +70,27 @@ def test_every_page_title_names_the_app(client):
         assert r.status_code == 200, url
         t = _title(r.text)
         assert t.endswith("Game Night") and "<" not in t, (url, t)
+
+
+def test_pages_have_a_skip_link_and_mark_the_current_tab(client):
+    login(client)
+    html = client.get("/games").text
+    assert '<a class="skip" href="#main">Skip to content</a>' in html and '<main id="main"' in html
+    assert re.search(r'<a href="/games" class="on" aria-current="page">Games</a>', html)
+    assert html.count('aria-current="page"') == 1
+
+
+def test_form_controls_have_names(client):
+    """Every visible input, select and textarea on the main pages has a label, an aria-label or a title."""
+    login(client)
+    for url in ("/plays", "/plays/new", "/games/new", "/players", "/pick", "/live/new", "/admin", "/admin/permissions",
+                "/admin/import", "/login"):
+        html = client.get(url).text
+        labelled = set(re.findall(r'<label[^>]*\bfor="([^"]+)"', html))
+        for tag in re.findall(r"<(?:input|select|textarea)\b[^>]*>", html):
+            if re.search(r'type="(hidden|submit|checkbox|radio)"', tag):
+                continue  # checkboxes and radios sit inside their <label>
+            if "aria-label=" in tag or "title=" in tag:
+                continue
+            m = re.search(r'\bid="([^"]+)"', tag)
+            assert m and m.group(1) in labelled, (url, tag)

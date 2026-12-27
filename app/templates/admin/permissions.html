@@ -38,8 +38,8 @@
         {% set rows = cfg.group_roles.items()|list %}
         {% for i in range(rows|length + 3) %}{% set row = rows[i] if i < rows|length else ("", "") %}
         <div class="row">
-          <input type="text" name="group_{{ i }}" value="{{ row[0] }}" list="knownGroups" placeholder="Group name, e.g. Board Game Managers" style="flex:1;min-width:200px" maxlength="150">
-          <select name="grouprole_{{ i }}" style="width:auto">{% for r in ROLES %}<option value="{{ r }}" {{ 'selected' if row[1] == r or (not row[1] and r == 'player') }}>{{ LABELS[r] }}</option>{% endfor %}</select>
+          <input type="text" name="group_{{ i }}" aria-label="Authentik group {{ i + 1 }}" autocomplete="off" value="{{ row[0] }}" list="knownGroups" placeholder="Group name, e.g. Board Game Managers" style="flex:1;min-width:200px" maxlength="150">
+          <select name="grouprole_{{ i }}" aria-label="Role for group {{ i + 1 }}" style="width:auto">{% for r in ROLES %}<option value="{{ r }}" {{ 'selected' if row[1] == r or (not row[1] and r == 'player') }}>{{ LABELS[r] }}</option>{% endfor %}</select>
         </div>
         {% endfor %}
       </div>
