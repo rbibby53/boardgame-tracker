@@ -63,8 +63,8 @@
     <form method="post" action="/admin/merge" class="stack" onsubmit="return confirm('Merge these players? This cannot be undone.')">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="fields">
-        <div><label>Guest</label><select name="guest_id">{% for g in guests %}<option value="{{ g.id }}">{{ g.display_name }}</option>{% endfor %}</select></div>
-        <div><label>Into</label><select name="target_id">{% for p in sso_players %}<option value="{{ p.id }}">{{ p.display_name }}{% if p.username %} (@{{ p.username }}){% endif %}</option>{% endfor %}
+        <div><label for="mergeGuest">Guest</label><select id="mergeGuest" name="guest_id">{% for g in guests %}<option value="{{ g.id }}">{{ g.display_name }}</option>{% endfor %}</select></div>
+        <div><label for="mergeInto">Into</label><select id="mergeInto" name="target_id">{% for p in sso_players %}<option value="{{ p.id }}">{{ p.display_name }}{% if p.username %} (@{{ p.username }}){% endif %}</option>{% endfor %}
           {% for g in guests %}<option value="{{ g.id }}">{{ g.display_name }} (guest)</option>{% endfor %}</select></div>
       </div>
       <div><button class="btn">Merge</button></div>

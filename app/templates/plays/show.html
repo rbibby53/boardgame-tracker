@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "_macros.html" import who %}
-{% block title %}{{ play.game.name }} · {{ play.played_at|dt("%b %-d") }}{% endblock %}
+{% block title %}{{ play.game.name }}, {{ play.played_at|dt("%b %-d, %Y") }} · {{ settings.app_name }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
     <h1><a href="/games/{{ play.game.id }}" style="color:inherit">{{ play.game.name }}</a></h1>
-    <p class="muted">{{ play.played_at|dt("%A, %B %-d, %Y · %-I:%M %p") }} · {% if play.live_night %}<a href="/live/{{ play.live_night.id }}">{{ play.live_night.title }}</a>{% else %}<a href="{{ play.played_at|night }}">game night</a>{% endif %}</p>
+    <p class="muted">{{ play.played_at|dt("%A, %B %-d, %Y · %-I:%M %p") }} · {% if play.live_night %}<a href="/live/{{ play.live_night.id }}">{{ play.live_night.title }}</a>{% else %}<a class="nowrap" href="{{ play.played_at|night }}">game night</a>{% endif %}</p>
   </div>
   {% if can_edit %}
   <div class="row">
@@ -59,7 +59,7 @@
     <figure class="photo">
       <a href="/photos/{{ ph.key }}" target="_blank" rel="noopener"><img src="/photos/{{ ph.key }}/thumb" alt="Photo {{ loop.index }}" loading="lazy"></a>
       {% if can_edit or ph.uploaded_by_id == user.id %}
-      <form method="post" action="/photos/{{ ph.key }}/delete" onsubmit="return confirm('Delete this photo?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm ghost" title="Delete photo">✕</button></form>
+      <form method="post" action="/photos/{{ ph.key }}/delete" onsubmit="return confirm('Delete this photo?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm ghost" title="Delete photo" aria-label="Delete photo {{ loop.index }}">✕</button></form>
       {% endif %}
     </figure>
   {% endfor %}</div>
@@ -67,7 +67,7 @@
   {% if can_edit and can('upload_photos') %}
   <form method="post" action="/plays/{{ play.id }}/photos" enctype="multipart/form-data" class="row" style="margin-top:.75rem">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="file" name="photos" accept="image/*" multiple required>
+    <input type="file" name="photos" accept="image/*" multiple required aria-label="Photos to add">
     <button class="btn sm">Upload</button>
     <span class="hint">Final board, the winner's smug face… Location data is removed.</span>
   </form>

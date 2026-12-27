@@ -60,7 +60,7 @@
     <div class="chips" id="playerChips"></div>
     <button type="button" class="btn sm ghost" id="chipMore" hidden style="margin-top:.5rem"></button>
     <div class="row" style="margin-top:.6rem" {{ '' if can('manage_guests') else 'hidden' }}>
-      <input type="text" id="guestName" placeholder="Add a guest player…" style="max-width:260px" maxlength="150">
+      <input type="text" id="guestName" aria-label="Add a guest player" autocomplete="off" placeholder="Add a guest player…" style="max-width:260px" maxlength="150">
       <button type="button" class="btn sm" id="addGuest">Add</button>
     </div>
   </section>
