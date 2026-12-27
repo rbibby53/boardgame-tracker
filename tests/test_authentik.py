@@ -112,3 +112,27 @@ def test_login_cannot_take_over_a_player_by_email(db):
     db.commit()
     linked = upsert_from_claims(db, {"sub": "hash-5", "email": "OLD@example.test"})
     assert linked.display_name == "Old" and linked.sub == "hash-5"
+
+
+def test_preferred_name_from_sign_in_and_sync(db):
+    """A person's preferred name (OIDC `nickname`, Authentik attribute `nickname`) is shown instead of the full name."""
+    claims = {"sub": "hash-8", "preferred_username": "robert.b", "name": "Robert Bibby", "email": "rob@example.test"}
+    p = upsert_from_claims(db, {**claims, "nickname": "  Bobby \n B "})
+    assert p.display_name == "Bobby B" and p.username == "robert.b"
+    # Authentik's default profile scope sends the username as `nickname`: not a preferred name
+    assert upsert_from_claims(db, {**claims, "nickname": "Robert.B"}).display_name == "Robert Bibby"
+    # no nickname at all: the full name, as before
+    assert upsert_from_claims(db, claims).display_name == "Robert Bibby"
+    # without preferred_username the nickname is the username, never the display name
+    q = upsert_from_claims(db, {"sub": "hash-9", "nickname": "casey", "name": "Casey Wood"})
+    assert q.username == "casey" and q.display_name == "Casey Wood"
+
+
+@respx.mock
+def test_sync_keeps_the_preferred_name(db):
+    bob = ak_user(8, "robert.b", "Robert Bibby", groups=["Game Night"])
+    bob["attributes"] = {"nickname": "Bobby"}
+    respx.get(URL).mock(return_value=page([bob, ak_user(9, "sarah", "Sarah", groups=["Game Night"])]))
+    run_sync(db, get_settings())
+    names = {p.username: p.display_name for p in db.scalars(select(Player)).all()}
+    assert names == {"robert.b": "Bobby", "sarah": "Sarah"}
