@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 — 2026-12-27
 
 - **People are found by nickname or full name.** Someone shown by their nickname keeps their full name from
   sign-in and the Authentik sync too. "Find a player" when logging a play, and a new search on the Players
