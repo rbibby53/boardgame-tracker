@@ -131,6 +131,8 @@
   const scoring = () => (game() ? game().scoring : "high");
   const roundWord = () => (game() ? game().round_label : "Round");
   const num = (v) => (v === "" || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
+  // No inputMode here: "decimal" and "numeric" bring up an iPhone keypad with no minus key, and scores can be negative.
+  const scoreInput = (inp) => { inp.type = "number"; inp.step = "any"; };
   const fmt = (v) => (v === null ? "" : Number.isInteger(v) ? String(v) : String(+v.toFixed(2)));
 
   const sheetAllowed = () => game() && ["high", "low"].includes(scoring()) && game().categories.some((c) => !c.archived || state.categories[c.id]);
@@ -396,7 +398,7 @@
       lc.textContent = r.label || roundName(i);
       for (const s of state.players) {
         const inp = document.createElement("input");
-        inp.type = "number"; inp.step = "any"; inp.inputMode = "decimal";
+        scoreInput(inp);
         inp.setAttribute("aria-label", `${players.get(s.player_id).name}, ${r.label || roundName(i)}`);
         inp.value = r.scores[s.player_id] ?? "";
         inp.oninput = () => { r.scores[s.player_id] = num(inp.value); refresh(); };
@@ -448,7 +450,7 @@
       if (c.archived) lc.title = "Removed from the game's sheet; kept for this play";
       for (const s of state.players) {
         const inp = document.createElement("input");
-        inp.type = "number"; inp.step = "any"; inp.inputMode = "decimal";
+        scoreInput(inp);
         inp.setAttribute("aria-label", `${players.get(s.player_id).name} ${c.name}`);
         inp.value = (state.categories[c.id] || {})[s.player_id] ?? "";
         inp.oninput = () => {
@@ -554,7 +556,7 @@
       const scoreWrap = document.createElement("div");
       if (points || sc === "coop") {
         const inp = document.createElement("input");
-        inp.type = "number"; inp.step = "any"; inp.inputMode = "decimal";
+        scoreInput(inp);
         inp.value = s.score ?? ""; inp.setAttribute("aria-label", `${p.name} score`);
         if (sc === "coop") { inp.placeholder = "score (optional)"; inp.oninput = () => { s.score = num(inp.value); }; }
         else { inp.className = "final-score"; inp.oninput = () => { s.score = num(inp.value); refresh(); }; }
