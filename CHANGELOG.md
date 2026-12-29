@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 — 2026-12-29
+
+- **Negative scores can be typed on an iPhone.** Score boxes brought up a keypad with no minus key. They now use
+  the keyboard that has one, for rounds, score sheets and final scores.
+
 ## 1.3.0 — 2026-12-27
 
 - **People are found by nickname or full name.** Someone shown by their nickname keeps their full name from
