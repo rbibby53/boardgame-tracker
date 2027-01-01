@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 — 2027-01-01
+
+- **Read scores from a photo (optional).** With `ANTHROPIC_API_KEY` set, the play form has a button for points
+  games: take a picture of the paper score pad and the names and numbers are filled in, by round when the pad
+  has one row per round. Names are matched to players in the browser; anything not matched is listed for you
+  to enter. Nothing is saved until you tap Save.
+- Sent to Anthropic: the photo only, scaled down and stripped of its metadata. It isn't stored. Without a key
+  the button isn't shown and nothing is sent.
+- `ANTHROPIC_BASE_URL` can point at a gateway that holds the real key and a budget. `CLAUDE_MODEL`
+  (default `claude-haiku-5-5`), `CLAUDE_TIMEOUT`, `CLAUDE_DAILY_LIMIT`.
+- New dependency: the `anthropic` SDK. It brings `httpx2`, which the sign-in library then uses; the sign-in
+  tests now mock one layer lower so they cover either.
+
 ## 1.3.1 — 2026-12-29
 
 - **Negative scores can be typed on an iPhone.** Score boxes brought up a keypad with no minus key. They now use

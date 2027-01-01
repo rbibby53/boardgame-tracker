@@ -685,7 +685,96 @@
     $("scoreCard").hidden = !g;
   }
 
+  // ------------------------------------------------------------ scores from a photo of the paper pad (optional)
+  // The server sends the photo to Claude and returns the names as written with their numbers. Names are matched
+  // to players here, so the player list never leaves the app. Nothing is saved until the person taps Save.
+  const scanBox = $("scanBox");
+  const norm = (v) => String(v || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, "").trim();
+  function matchPlayer(written, taken) {
+    const w = norm(written);
+    if (!w) return null;
+    const free = boot.players.filter((p) => !taken.has(p.id));
+    const tests = [
+      (p) => norm(p.name) === w,                                      // the name shown here
+      (p) => norm(p.name).split(" ")[0] === w,                        // first name
+      (p) => norm(p.find).split(" ").includes(w),                     // part of the full name or username
+      (p) => w.length >= 2 && norm(p.name).startsWith(w),             // "Matt" for Matthew
+      (p) => w.length <= 3 && norm(p.name).split(" ").map((x) => x[0]).join("") === w,  // initials
+    ];
+    for (const t of tests) {
+      // People already picked for this play first; a name that fits two people is left for the person to sort out.
+      for (const pool of [free.filter((p) => seated(p.id)), free]) {
+        const hits = pool.filter(t);
+        if (hits.length === 1) return hits[0].id;
+        if (hits.length > 1) return null;
+      }
+    }
+    return null;
+  }
+  function applyScan(res) {
+    const msg = $("scanMsg");
+    const say = (text, ok) => { msg.textContent = text; msg.className = "flash " + (ok ? "ok" : "err"); msg.hidden = false; };
+    if (!res.players.length) return say(res.note || "No scores could be read from that photo. Try a closer, brighter picture.", false);
+    const taken = new Set();
+    const rows = res.players.map((r) => { const pid = matchPlayer(r.name, taken); if (pid) taken.add(pid); return { ...r, pid }; });
+    const hit = rows.filter((r) => r.pid), miss = rows.filter((r) => !r.pid);
+    const missText = miss.map((r) => `${r.name} (${fmt(r.total)})`).join(", ");
+    if (!hit.length) return say(`Read ${missText}, but none of those names match a player here. Pick who played above, then try again or type the scores in.`, false);
+    const has = state.players.some((s) => s.score !== null) || state.rounds.some((r) => Object.keys(r.scores).length || r.won.length)
+      || Object.values(state.categories).some((row) => Object.keys(row).length);
+    if (has && !confirm("Replace the scores entered so far with the ones from the photo?")) return;
+    for (const r of hit) if (!seated(r.pid)) state.players.push({ player_id: r.pid, score: null, winner: false, team: "" });
+    const nRounds = hit[0].rounds.length;
+    state.categories = {};
+    state.use_sheet = false;
+    state.winners_manual = false;
+    if (nRounds > 1) {
+      state.use_rounds = true;
+      state.mode = "points";
+      state.rounds = Array.from({ length: nRounds }, (_, i) => ({ label: "", scores: Object.fromEntries(hit.map((r) => [r.pid, r.rounds[i]])), won: [] }));
+    } else {
+      state.use_rounds = false;
+      state.rounds = [];
+    }
+    const total = new Map(hit.map((r) => [r.pid, r.total]));
+    state.players.forEach((s) => { if (total.has(s.player_id)) s.score = nRounds > 1 ? null : total.get(s.player_id); });
+    renderAll();
+    saveDraft();
+    say(`Filled in ${hit.map((r) => `${players.get(r.pid).name} ${fmt(r.total)}`).join(", ")}`
+      + (nRounds > 1 ? ` over ${nRounds} ${roundWord().toLowerCase()}s` : "") + ". Check the numbers against the pad before saving."
+      + (miss.length ? ` Not matched to a player: ${missText}.` : "")
+      + (!res.readable || res.note ? ` ${res.note || "Some of it was hard to read."}` : ""), true);
+  }
+  if (scanBox) {
+    $("scanBtn").onclick = () => $("scanFile").click();
+    $("scanFile").onchange = async () => {
+      const file = $("scanFile").files[0];
+      if (!file) return;
+      const btn = $("scanBtn"), label = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Reading the photo…";
+      $("scanMsg").hidden = true;
+      try {
+        const body = new FormData();
+        body.append("photo", file);
+        const r = await fetch("/plays/scan", { method: "POST", headers: { "X-CSRF-Token": csrf, Accept: "application/json" }, body });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(typeof j.error === "string" ? j.error : "The photo couldn't be read. Type the scores in instead.");
+        applyScan(j);
+      } catch (e) {
+        $("scanMsg").textContent = e instanceof TypeError ? "Couldn't reach the server. Check your connection, or type the scores in." : e.message;
+        $("scanMsg").className = "flash err";
+        $("scanMsg").hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+        $("scanFile").value = "";
+      }
+    };
+  }
+
   function renderAll() {
+    if (scanBox) scanBox.hidden = !(game() && ["high", "low"].includes(scoring()));
     renderGameBits();
     renderExpansions();
     renderMode();

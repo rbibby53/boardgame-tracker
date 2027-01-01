@@ -1,15 +1,17 @@
+import asyncio
 import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from starlette.datastructures import UploadFile  # what request.form() returns
 from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import live as L
-from .. import media, notify
+from .. import claude, media, notify, scan
 from ..auth import can, current_user, require, verify_csrf
 from ..config import get_settings
 from ..db import get_db
@@ -361,6 +363,29 @@ async def create_play(request: Request, background: BackgroundTasks, user: Playe
         return RedirectResponse(f"/live/{night.id}", status_code=303)
     flash(request, "Play saved.")
     return RedirectResponse(f"/plays/{play.id}", status_code=303)
+
+
+@router.post("/scan", dependencies=[Depends(verify_csrf)])
+async def scan_scores(request: Request, user: Player = Depends(require("log_plays"))):
+    """A photo of the paper score pad -> names and numbers for the play form to fill in (app/scan.py).
+    Optional (ANTHROPIC_API_KEY). The photo is read and thrown away, never stored."""
+    s = get_settings()
+    if not s.ai_enabled:
+        raise HTTPException(404, "Reading scores from a photo isn't set up on this server.")
+    form = await request.form(max_files=1)
+    f = form.get("photo")
+    if not isinstance(f, UploadFile) or not f.filename:
+        raise HTTPException(400, "Choose a photo of the score pad.")
+    limit = s.max_photo_mb * 1_000_000
+    data = await f.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(400, f"That photo is larger than {s.max_photo_mb} MB.")
+    try:
+        return await asyncio.to_thread(scan.read_scores, data)
+    except media.ImageError as e:
+        raise HTTPException(400, str(e)) from e
+    except claude.Unavailable as e:
+        raise HTTPException(503, str(e)) from e
 
 
 @router.get("/{play_id}")

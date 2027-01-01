@@ -455,3 +455,8 @@ a.badge:hover { background: var(--surface-2); text-decoration: none; }
   .score-grid input[type=number] { min-height: 2.5rem; }
   #roundsTable td:last-child .btn { min-height: 2.5rem; }
 }
+
+/* Play form: "Read scores from a photo" (optional) */
+.scan-box { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; margin-bottom: .9rem; }
+.scan-box .hint { flex: 1 1 16rem; }
+.scan-box .flash { flex: 1 1 100%; margin: 0; }

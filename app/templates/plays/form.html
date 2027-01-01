@@ -72,6 +72,17 @@
       <label class="check" id="roundsToggleWrap"><input type="checkbox" id="useRounds"> <span>Keep score by <span id="roundWord">round</span></span></label>
     </div>
 
+    {% if settings.ai_enabled %}
+    {# Optional (ANTHROPIC_API_KEY): a photo of the paper score pad fills the scores in. play-form.js shows it for
+       points games; names are matched to players in the browser, and the photo isn't kept. #}
+    <div class="scan-box" id="scanBox" hidden>
+      <input type="file" id="scanFile" accept="image/*" hidden>
+      <button type="button" class="btn sm" id="scanBtn">📷 Read scores from a photo</button>
+      <span class="hint">Kept score on paper? Take a picture of the pad. It is sent to Claude (an AI service run by Anthropic) to be read, and isn't kept.</span>
+      <div class="flash ok" id="scanMsg" role="status" hidden></div>
+    </div>
+    {% endif %}
+
     <fieldset class="mode-pick" id="modeBox" hidden>
       <legend>How are you keeping score?</legend>
       <label><input type="radio" name="mode" value="wins"> <span><strong>Who won each round</strong><small>No points, most wins takes it</small></span></label>
