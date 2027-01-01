@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session, selectinload
 import asyncio
 from collections import Counter
 
-from .. import bgg, media, ratings, stats
+from .. import bgg, claude, media, ratings, stats, suggest
 from ..auth import current_user, require, verify_csrf
+from ..config import get_settings
 from ..db import get_db
 from ..models import (SCORING_TYPES, CategoryScore, Favorite, Game, GameCategory, GameExpansion, Play, Player,
                       natural_key, play_expansions)
@@ -356,6 +357,24 @@ def edit_game(game_id: int, request: Request, user: Player = Depends(require("ma
     if game is None:
         raise HTTPException(404)
     return render(request, "games/form.html", _form_ctx(db, game))
+
+
+@router.post("/{game_id}/teach", dependencies=[Depends(verify_csrf)])
+async def teach_game(game_id: int, user: Player = Depends(current_user), db: Session = Depends(get_db)):
+    """"How do you play?": a short reminder of the rules from Claude's general knowledge (app/suggest.py).
+    Optional (ANTHROPIC_API_KEY). Only the game's name and its basic facts are sent."""
+    if not get_settings().ai_enabled:
+        raise HTTPException(404, "This isn't set up on this server.")
+    game = db.get(Game, game_id)
+    if game is None:
+        raise HTTPException(404)
+    if game.is_box and game.children:
+        raise HTTPException(400, "Open one of the games in this box.")
+    _ = game.parent  # loaded here, read in the worker thread
+    try:
+        return await asyncio.to_thread(suggest.teach, game)
+    except claude.Unavailable as e:
+        raise HTTPException(503, str(e)) from e
 
 
 @router.post("/{game_id}", dependencies=[Depends(verify_csrf)])

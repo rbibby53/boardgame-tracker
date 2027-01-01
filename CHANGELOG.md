@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0 — 2027-01-01
+
+- **Help us pick (optional).** With `ANTHROPIC_API_KEY` set, **What should we play?** has a box for what you're
+  in the mood for ("quick and silly, two of us are new"). Claude picks up to three games from the list the page
+  already shows for your players and time, says why each fits and, when it knows the game, what kind of game it
+  is. A game that isn't on your list is never shown.
+- **How do you play? (optional).** Each game page has a button for a short reminder: what the game is, set-up,
+  a turn, how it ends, and rules that are easy to forget. It comes from Claude's general knowledge of published
+  games, says so, and answers "I don't know this one" instead of guessing. Kept for a month per game.
+- Sent to Anthropic: game names, player counts, lengths, how often and when last played, and the text you type.
+  No player names, scores or photos. Without a key neither feature is shown.
+- Messages when Claude can't answer now fit the feature that asked (they were all about photos).
+  `CLAUDE_DAILY_LIMIT` counts all three features together.
+
 ## 1.4.0 — 2027-01-01
 
 - **Read scores from a photo (optional).** With `ANTHROPIC_API_KEY` set, the play form has a button for points

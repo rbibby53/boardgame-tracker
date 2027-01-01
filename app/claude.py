@@ -57,7 +57,7 @@ def _client() -> anthropic.Anthropic:
                                timeout=float(s.claude_timeout), max_retries=1)
 
 
-def _count_today() -> None:
+def _count_today(full: str) -> None:
     """A ceiling on requests per day for the whole app, so a stuck button can't run up a bill."""
     limit = get_settings().claude_daily_limit
     today = time.strftime("%Y-%m-%d")
@@ -65,20 +65,24 @@ def _count_today() -> None:
         if _state["day"] != today:
             _state["day"], _state["used"] = today, 0
         if limit and _state["used"] >= limit:
-            raise Unavailable("That's enough photos for today. Type the scores in instead.")
+            raise Unavailable(full)
         _state["used"] += 1
 
 
-def ask(system: str, user: str | list, schema: dict) -> dict:
+def ask(system: str, user: str | list, schema: dict, *, busy: str | None = None, full: str | None = None,
+        refused: str | None = None) -> dict:
     """One structured question (text, or content blocks such as an image). Returns the reply object or raises
-    Unavailable."""
+    Unavailable. busy / full / refused are what the person is told when Claude can't answer, when today's
+    ceiling is reached, and when the request is declined (defaults: the score-photo wording)."""
     s = get_settings()
-    busy = "Reading photos isn't available right now. Type the scores in instead."
+    busy = busy or "Reading photos isn't available right now. Type the scores in instead."
+    full = full or "That's enough photos for today. Type the scores in instead."
+    refused = refused or "That photo couldn't be read. Type the scores in instead."
     if not configured():
         raise Unavailable(busy)
     if time.monotonic() < _state["skip_until"]:
         raise Unavailable(busy)
-    _count_today()
+    _count_today(full)
     try:
         resp = _client().messages.create(
             model=s.claude_model, max_tokens=MAX_TOKENS, system=system,
@@ -97,7 +101,7 @@ def ask(system: str, user: str | list, schema: dict) -> dict:
     except anthropic.APIConnectionError as e:  # includes time-outs
         raise _fail(busy, f"can't be reached: {e}", SKIP_SHORT) from e
     if resp.stop_reason == "refusal":
-        raise _fail("That photo couldn't be read. Type the scores in instead.", "declined the request", 0)
+        raise _fail(refused, "declined the request", 0)
     if resp.stop_reason == "max_tokens":
         raise _fail(busy, "reply cut off", 0)
     text = next((b.text for b in resp.content if b.type == "text"), "")

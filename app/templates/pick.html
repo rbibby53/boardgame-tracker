@@ -24,6 +24,18 @@
   </div>
 </form>
 
+{% if settings.ai_enabled and (results or not searched) %}
+<form class="card" id="wishForm" style="margin-bottom:1rem">
+  <label for="wish">Or say what you're in the mood for</label>
+  <div class="row">
+    <input type="text" id="wish" maxlength="300" required minlength="3" style="flex:1;min-width:180px" placeholder="quick and silly, two of us are new · something to think about · a co-op">
+    <button class="btn">✨ Help us pick</button>
+  </div>
+  <div class="small muted">Claude picks from the games that fit the players and time above. Game names and this text are sent to Anthropic; no player names or scores.</div>
+  <div id="wishOut" class="wish-out" role="status" aria-live="polite" hidden></div>
+</form>
+{% endif %}
+
 {% if chosen %}
 <div class="card champion" style="margin-bottom:1rem">
   {% if chosen.game.has_cover %}<img class="cover" src="/covers/{{ chosen.game.id }}" alt="">{% endif %}
@@ -62,4 +74,5 @@
   {% endif %}
 </form>
 <p class="small muted">Length uses the box play time when set, otherwise the average of your logged plays.</p>
+{% if settings.ai_enabled %}<script src="/static/ask.js?v={{ V }}" defer></script>{% endif %}
 {% endblock %}

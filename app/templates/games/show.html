@@ -42,6 +42,15 @@
 </div>
 
 {% if game.notes %}<div class="card" style="margin-bottom:1rem"><p class="notes" style="margin:0">{{ game.notes }}</p></div>{% endif %}
+{% if settings.ai_enabled and not box_view %}
+<section class="card" style="margin-bottom:1rem">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button type="button" class="btn sm" id="teachBtn" data-game="{{ game.id }}">✨ How do you play?</button>
+  <span class="small muted">A short reminder from Claude. Only the game's name is sent.</span>
+  <div id="teachOut" class="teach-out" role="status" aria-live="polite" hidden></div>
+</section>
+<script src="/static/ask.js?v={{ V }}" defer></script>
+{% endif %}
 
 {% if game.active_expansions %}
 <section class="card" style="margin-bottom:1rem">

@@ -359,9 +359,9 @@ All settings are environment variables; see [`.env.example`](.env.example).
 | `DISCORD_WEBHOOK_URL` | — | Discord channel webhook (mentions disabled). |
 | `NOTIFY_WEBHOOK_URL` | — | JSON POST per play or closed vote (e.g. a Home Assistant webhook). |
 | `BGG_TOKEN` | — | BoardGameGeek API token. BGG requires a [registered app](https://boardgamegeek.com/applications). |
-| `ANTHROPIC_API_KEY` | — | Optional. Turns on **Read scores from a photo** on the play form, read by Claude (see the guide below). Empty = off, nothing is sent. |
+| `ANTHROPIC_API_KEY` | — | Optional. Turns on the three Claude features: **Read scores from a photo** on the play form, **Help us pick** on the picker and **How do you play?** on game pages (see the guides below). Empty = off, nothing is sent. |
 | `ANTHROPIC_BASE_URL` | — | Optional: a gateway that holds the real key and a budget; `ANTHROPIC_API_KEY` is then that gateway's token for this app. |
-| `CLAUDE_MODEL` / `CLAUDE_TIMEOUT` / `CLAUDE_DAILY_LIMIT` | `claude-haiku-5-5` / `60` / `100` | Model, seconds to wait, and photos per day for the whole app (`0` = no limit). |
+| `CLAUDE_MODEL` / `CLAUDE_TIMEOUT` / `CLAUDE_DAILY_LIMIT` | `claude-haiku-5-5` / `60` / `100` | Model, seconds to wait, and Claude requests per day for the whole app (`0` = no limit). |
 | `BACKUP_HOUR` / `BACKUP_KEEP` | `3` / `14` | Nightly SQLite backup time and how many to keep (`0` = off). |
 | `DEV_MODE` | `false` | Skips SSO with a user picker. **Local testing only.** |
 
@@ -384,6 +384,24 @@ per round and otherwise as final scores. Check them against the pad, then save a
 - If the photo can't be read, or Claude can't be reached or its budget is spent, you get one plain sentence and
   type the scores in as before. `CLAUDE_DAILY_LIMIT` caps photos per day. A photo costs well under a cent on the
   default model; set `CLAUDE_MODEL=claude-sonnet-5-5` if hard handwriting is misread.
+</details>
+
+<details>
+<summary><b>Help us pick, and How do you play? (optional, uses Claude)</b></summary>
+
+With `ANTHROPIC_API_KEY` set:
+
+- **✨ Help us pick** on *What should we play?*: set the players and time as usual, type what you're in the mood
+  for, and get up to three games from that same list with a reason each. The choice is only ever among games the
+  page already lists (at most the 60 least recently played of them); anything else in the answer is dropped.
+- **✨ How do you play?** on a game page: a short reminder of set-up, a turn, the end and commonly forgotten rules.
+  It is written from Claude's general knowledge of published games, not from your rulebook, and is labelled that
+  way. For a game it doesn't recognise (home-made, obscure, or an ambiguous name) it says so instead of guessing.
+  Answers are kept in memory for a month, so a second tap costs nothing.
+- **What is sent to Anthropic:** game names with their player counts, lengths, year, how often and when the group
+  last played them, and the text typed into the box. No player names, scores, notes or photos.
+- If Claude can't be reached or its budget is spent you get one plain sentence; the normal list and the game page
+  work as before. Each request costs a fraction of a cent on the default model.
 </details>
 
 <details>
