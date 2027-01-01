@@ -67,6 +67,11 @@ def _jpeg(im: Image.Image, max_side: int, quality: int = 84) -> bytes:
     return out.getvalue()
 
 
+def jpeg_for_reading(data: bytes, max_side: int) -> bytes:
+    """A photo as a plain JPEG for the score-pad reader: rotated upright, metadata dropped, nothing stored."""
+    return _jpeg(_load(data), max_side, 85)
+
+
 def save_photo(data: bytes) -> tuple[str, int, int]:
     """Returns (key, width, height) of the stored full-size image."""
     im = _load(data)

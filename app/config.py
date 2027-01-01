@@ -60,6 +60,13 @@ class Settings(BaseSettings):
     # BoardGameGeek lookup (register an app at https://boardgamegeek.com/applications)
     bgg_token: str = ""
 
+    # Optional: "Read scores from a photo" on the play form, answered by Claude (see app/claude.py for what is sent)
+    anthropic_api_key: str = ""  # empty = the button isn't shown and nothing is sent anywhere
+    anthropic_base_url: str = ""  # optional: a gateway that holds the real key and a budget
+    claude_model: str = "claude-haiku-5-5"
+    claude_timeout: int = 60  # seconds
+    claude_daily_limit: int = 100  # photos per day for the whole app; 0 = no limit
+
     # Backups (SQLite only): daily at this local hour, keep this many
     backup_hour: int = 3
     backup_keep: int = 14
@@ -74,7 +81,7 @@ class Settings(BaseSettings):
             raise ValueError("hour settings must be 0-23")
         return v
 
-    @field_validator("base_url", "authentik_url")
+    @field_validator("base_url", "authentik_url", "anthropic_base_url")
     @classmethod
     def strip_slash(cls, v: str) -> str:
         return v.rstrip("/")
@@ -134,6 +141,10 @@ class Settings(BaseSettings):
     @property
     def secure_cookies(self) -> bool:
         return self.base_url.startswith("https://")
+
+    @property
+    def ai_enabled(self) -> bool:
+        return bool(self.anthropic_api_key)
 
     @property
     def is_sqlite(self) -> bool:

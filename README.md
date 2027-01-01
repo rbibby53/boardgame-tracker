@@ -359,12 +359,32 @@ All settings are environment variables; see [`.env.example`](.env.example).
 | `DISCORD_WEBHOOK_URL` | — | Discord channel webhook (mentions disabled). |
 | `NOTIFY_WEBHOOK_URL` | — | JSON POST per play or closed vote (e.g. a Home Assistant webhook). |
 | `BGG_TOKEN` | — | BoardGameGeek API token. BGG requires a [registered app](https://boardgamegeek.com/applications). |
+| `ANTHROPIC_API_KEY` | — | Optional. Turns on **Read scores from a photo** on the play form, read by Claude (see the guide below). Empty = off, nothing is sent. |
+| `ANTHROPIC_BASE_URL` | — | Optional: a gateway that holds the real key and a budget; `ANTHROPIC_API_KEY` is then that gateway's token for this app. |
+| `CLAUDE_MODEL` / `CLAUDE_TIMEOUT` / `CLAUDE_DAILY_LIMIT` | `claude-haiku-5-5` / `60` / `100` | Model, seconds to wait, and photos per day for the whole app (`0` = no limit). |
 | `BACKUP_HOUR` / `BACKUP_KEEP` | `3` / `14` | Nightly SQLite backup time and how many to keep (`0` = off). |
 | `DEV_MODE` | `false` | Skips SSO with a user picker. **Local testing only.** |
 
 </details>
 
 ## Guides
+
+<details>
+<summary><b>Scores from a photo of the score pad (optional, uses Claude)</b></summary>
+
+Kept score on paper? With `ANTHROPIC_API_KEY` set, the play form has **📷 Read scores from a photo** for points
+games. Take a picture of the pad; the names and numbers are read and filled in, by round when the pad has a row
+per round and otherwise as final scores. Check them against the pad, then save as usual.
+
+- Names on the pad are matched to players **in the browser** (shown name, first name, full name, a short form
+  like "Matt", or initials). A name that fits nobody, or two people, is listed with its score for you to enter.
+- **What is sent to Anthropic:** the photo, scaled down and with its metadata (location, device) removed. Nothing
+  from the database. The photo isn't stored here.
+- Nothing is saved until you tap **Save play**. Scores already entered are only replaced after you confirm.
+- If the photo can't be read, or Claude can't be reached or its budget is spent, you get one plain sentence and
+  type the scores in as before. `CLAUDE_DAILY_LIMIT` caps photos per day. A photo costs well under a cent on the
+  default model; set `CLAUDE_MODEL=claude-sonnet-5-5` if hard handwriting is misread.
+</details>
 
 <details>
 <summary><b>Ratings</b></summary>

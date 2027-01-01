@@ -43,6 +43,22 @@ class Provider:
                           key or self.key)
 
 
+# The sign-in library (Authlib) uses httpx2 when it is installed, which it is since the Anthropic SDK came in;
+# respx only patches httpx. Mocking one layer down, at the connection pool, catches either.
+try:
+    import httpcore2  # noqa: F401
+    from respx.mocks import HTTPCoreMocker
+
+    class HTTPCore2Mocker(HTTPCoreMocker):  # registers itself with respx under its name
+        name = "httpcore2"
+        targets = [t.replace("httpcore.", "httpcore2.", 1) for t in HTTPCoreMocker.targets]
+
+    _LAYER = "httpcore2"
+except ImportError:
+    _LAYER = "httpcore"
+provider_net = respx.mock(using=_LAYER, assert_all_called=False)
+
+
 @pytest.fixture()
 def provider(client, monkeypatch):
     """Logout tokens are checked against this provider's keys (sign-in itself stays on the dev picker)."""
@@ -86,6 +102,7 @@ def forget_when_they_signed_in(client, cookie="bg_session"):
     signer = TimestampSigner(get_settings().secret_key)
     data = json.loads(base64.b64decode(signer.unsign(client.cookies.get(cookie))))
     del data["auth_at"]
+    client.cookies.delete(cookie)  # replace it: a second cookie of that name would leave the old one in use
     client.cookies.set(cookie, signer.sign(base64.b64encode(json.dumps(data).encode())).decode())
 
 
@@ -186,12 +203,12 @@ def sso(client, monkeypatch):
 
 
 def pretend_provider(provider, claims):
-    respx.get(ISSUER + ".well-known/openid-configuration").mock(return_value=Response(200, json={
+    provider_net.get(ISSUER + ".well-known/openid-configuration").mock(return_value=Response(200, json={
         "issuer": ISSUER, "authorization_endpoint": ISSUER + "authorize", "token_endpoint": ISSUER + "token",
         "userinfo_endpoint": ISSUER + "userinfo", "jwks_uri": ISSUER + "jwks",
         "end_session_endpoint": ISSUER + "end-session/", "id_token_signing_alg_values_supported": ["RS256"]}))
-    respx.get(ISSUER + "jwks").mock(return_value=Response(200, json={"keys": [provider.key.as_dict(private=False)]}))
-    respx.get(ISSUER + "userinfo").mock(return_value=Response(200, json={"sub": claims["sub"]}))
+    provider_net.get(ISSUER + "jwks").mock(return_value=Response(200, json={"keys": [provider.key.as_dict(private=False)]}))
+    provider_net.get(ISSUER + "userinfo").mock(return_value=Response(200, json={"sub": claims["sub"]}))
     state = {}
 
     def token(request):
@@ -199,7 +216,7 @@ def pretend_provider(provider, claims):
         idt = provider.token(events=None, jti=None, nonce=state["nonce"], exp=int(time.time()) + 300, **claims)
         return Response(200, json={"access_token": "at", "token_type": "Bearer", "id_token": idt})
 
-    respx.post(ISSUER + "token").mock(side_effect=token)
+    provider_net.post(ISSUER + "token").mock(side_effect=token)
     return state
 
 
@@ -212,7 +229,7 @@ def start_sign_in(c, state, nxt="/"):
     return q["state"][0]
 
 
-@respx.mock
+@provider_net
 def test_sign_in_through_the_provider(sso):
     c, p = sso, Provider()
     state = pretend_provider(p, {"sub": "abc", "preferred_username": "rb", "name": "Ryan B", "email": "r@example.test",
@@ -235,7 +252,7 @@ def test_sign_in_through_the_provider(sso):
     assert "You're signed out" in c.get("/", headers={"accept": "text/html"}).text
 
 
-@respx.mock
+@provider_net
 def test_sign_in_refusals(sso):
     c, p = sso, Provider()
     state = pretend_provider(p, {"sub": "nope", "preferred_username": "stranger", "groups": ["Elsewhere"]})
@@ -253,9 +270,9 @@ def test_sign_in_refusals(sso):
     assert r.status_code == 303 and r.headers["location"] == "/login"
 
 
-@respx.mock
+@provider_net
 def test_sign_in_when_the_provider_is_down(sso):
-    respx.get(ISSUER + ".well-known/openid-configuration").mock(return_value=Response(503))
+    provider_net.get(ISSUER + ".well-known/openid-configuration").mock(return_value=Response(503))
     r = sso.get("/login?next=/games")
     assert r.status_code == 502 and "answering right now" in r.text and 'href="/login?next=/games"' in r.text
 
