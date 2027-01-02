@@ -305,6 +305,43 @@
     else if (ids.has(keep)) gameSel.value = keep;
   });
 
+  // ------------------------------------------------------------ names above the score columns
+  // Phones show first names ("Jim", or "Jim E." next to another Jim); if those don't fit either, the full
+  // names are turned on their side. Wider screens always show the full name.
+  function shortNames() {
+    const names = state.players.map((s) => players.get(s.player_id).name.trim());
+    const words = names.map((n) => n.split(/\s+/));
+    const repeated = (list, x) => list.filter((y) => y.toLowerCase() === x.toLowerCase()).length > 1;
+    const first = words.map((w) => w[0]);
+    const initial = words.map((w) => (repeated(first, w[0]) && w.length > 1 ? `${w[0]} ${[...w[w.length - 1]][0]}.` : w[0]));
+    return initial.map((n, i) => (repeated(initial, n) ? names[i] : n));
+  }
+
+  function nameHeads() {
+    const short = shortNames();
+    return state.players.map((s, i) => {
+      const th = document.createElement("th");
+      th.className = "pl";
+      th.title = players.get(s.player_id).name;
+      for (const [cls, text] of [["full", th.title], ["short", short[i]]]) {
+        const el = document.createElement("span");
+        el.className = cls; el.textContent = text;
+        th.append(el);
+      }
+      return th;
+    });
+  }
+
+  function fitNames() {
+    for (const id of ["sheetTable", "roundsTable"]) {
+      const table = $(id);
+      table.classList.remove("tall-names");
+      const tight = [...table.querySelectorAll("th.pl .short")].some((el) => el.scrollWidth > el.clientWidth);
+      table.classList.toggle("tall-names", tight);
+    }
+  }
+  window.addEventListener("resize", fitNames);
+
   // ------------------------------------------------------------ rounds
   function renderMode() {
     const allowed = modeAllowed();
@@ -383,12 +420,7 @@
 
     const thead = table.createTHead().insertRow();
     thead.append(document.createElement("th"));
-    for (const s of state.players) {
-      const th = document.createElement("th");
-      th.className = "pl";
-      th.textContent = players.get(s.player_id).name;
-      thead.append(th);
-    }
+    thead.append(...nameHeads());
     thead.append(document.createElement("th"));
     const tbody = table.createTBody();
     state.rounds.forEach((r, i) => {
@@ -435,12 +467,7 @@
     if (!on) return;
     const head = table.createTHead().insertRow();
     head.append(document.createElement("th"));
-    for (const s of state.players) {
-      const th = document.createElement("th");
-      th.className = "pl";
-      th.textContent = players.get(s.player_id).name;
-      head.append(th);
-    }
+    head.append(...nameHeads());
     const body = table.createTBody();
     for (const c of sheetCats()) {
       const tr = body.insertRow();
@@ -783,6 +810,7 @@
     renderRounds();
     renderSeats();
     refresh();
+    fitNames();
   }
 
   gameSel.onchange = () => {
