@@ -282,6 +282,7 @@ tr.sub td { font-size: .94em; }
 .score-grid th, .score-grid td { padding: .35rem .4rem; border-bottom: 1px solid var(--border); }
 .score-grid th.pl { text-transform: none; letter-spacing: 0; font-size: .85rem; color: var(--text); min-width: 110px; }
 .score-grid th.pl { text-align: right; padding-right: .85rem; }
+.score-grid th.pl .short { display: none; }
 .score-grid td.rl { min-width: 110px; }
 .score-grid input[type=number] { width: 100%; min-width: 70px; text-align: right; padding: .4rem .45rem; }
 .score-grid .cell { display: flex; flex-direction: column; gap: .25rem; align-items: stretch; }
@@ -377,12 +378,20 @@ a.badge:hover { background: var(--surface-2); text-decoration: none; }
   /* Fixed layout: player columns always share the screen width instead of scrolling sideways. */
   .score-grid table { table-layout: fixed; width: 100%; min-width: 0; }
   .score-grid thead th:first-child, .score-grid td.rl { width: 27%; font-size: .82rem; overflow-wrap: anywhere; }
+  #roundsTable thead th:first-child, #roundsTable td.rl { width: 3.5rem; }
   #roundsTable thead th:last-child { width: 1.6rem; }
   #roundsTable td:last-child .btn { padding: .2rem .1rem; min-width: 0; }
   .score-grid td.rl input { min-width: 0; padding: .35rem .3rem; }
-  .score-grid th.pl { min-width: 0; font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: .35rem; }
+  .score-grid th.pl { min-width: 0; font-size: .78rem; text-align: center; vertical-align: bottom; }
+  .score-grid th.pl .full { display: none; }
+  .score-grid th.pl .short { display: block; overflow: hidden; white-space: nowrap; }
+  /* First names don't fit either (play-form.js, fitNames): full names, reading upwards. */
+  .tall-names th.pl .short { display: none; }
+  .tall-names th.pl .full { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; line-height: 1.3; }
   .score-grid input[type=number] { min-width: 0; padding: .4rem .25rem; }
-  .score-grid th, .score-grid td { padding: .3rem .15rem; }
+  .score-grid .tall-names input[type=number] { padding: .4rem .1rem; text-align: center; }
+  .score-grid .tall-names tfoot td:not(:first-child) { text-align: center; }
+  .score-grid th, .score-grid td, .score-grid th.pl { padding: .3rem .15rem; }
   .score-grid tfoot td { font-size: .85rem; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

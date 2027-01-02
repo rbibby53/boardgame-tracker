@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1 — 2027-01-02
+
+- **Player names are readable above the scores on a phone.** Rounds and score sheets show first names instead of
+  cutting them to "Ja…" and "Je…"; two people with the same first name get a last initial. When there are too many
+  players for that, full names are turned on their side. The round column is narrower, so score boxes are wider.
+
 ## 1.4.0 — 2027-01-01
 
 - **Read scores from a photo (optional).** With `ANTHROPIC_API_KEY` set, the play form has a button for points
